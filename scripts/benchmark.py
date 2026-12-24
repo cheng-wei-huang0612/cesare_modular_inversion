@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile, validate and compare all three inversions on Linux/AArch64.
+"""Compile, validate and compare all inversion variants on Linux/AArch64.
 
 This runner reads user-space hardware CPU cycles through perf_event_open; it
 does not require the perf executable or change governor/frequency settings.
@@ -24,7 +24,7 @@ import time
 
 
 REPO = Path(__file__).resolve().parents[1]
-VARIANTS = ("65a210bb6a4c", "043d7a693cb3", "f8a6dea8cb0e")
+VARIANTS = ("65a210bb6a4c", "043d7a693cb3", "f8a6dea8cb0e", "d3cf4f1d5bee")
 
 
 def sha256(path):
@@ -105,7 +105,7 @@ def main():
             "exclude_hypervisor": True, "pinned_counter": True,
             "multiplexing": "rejected", "units": "user CPU cycles per inversion",
             "governor_or_frequency_changes": False, "paired_empty_subtraction": True,
-            "rotation": "function (sample + offset) modulo 4",
+            "rotation": f"function (sample + offset) modulo {len(VARIANTS) + 1}",
             "warmup_batches_per_function": 20,
             "main_runs": args.rounds * 2, "link_orders": ["forward", "reverse"],
             "controls": ["one", "max255"], "control_link_order": "forward",
@@ -271,7 +271,7 @@ def main():
             stdout, _, _ = command(["taskset", "-c", args.cpu, out / f"compare-{order}", input_index], label)
             measured = json.loads(stdout)
             expected_names = set(VARIANTS) | {"empty"}
-            if (len(measured["measurements"]) != 4 or
+            if (len(measured["measurements"]) != len(expected_names) or
                     {row["name"] for row in measured["measurements"]} != expected_names or
                     measured["samples"] != args.samples or measured["batch"] != args.batch):
                 raise RuntimeError(f"unexpected benchmark output in {label}")
@@ -313,7 +313,9 @@ def main():
         results["summary"] = summary
         results["status"] = "complete"
         write_json(out / "summary.json", summary)
-        print("Ranking: " + ", ".join(summary["ranking"]), flush=True)
+        print("Ranking (median user cycles per inversion):", flush=True)
+        for rank, name in enumerate(summary["ranking"], 1):
+            print(f"  {rank}. {name}  {summary['results'][name]['net_median']:.3f}", flush=True)
     except BaseException as exc:
         results["status"] = "failed"
         results["error"] = repr(exc)

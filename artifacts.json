@@ -22,6 +22,12 @@
       "sha256": "f5502485c80d5142cae369c0279481cd45a87c45ca6f7db061d20c14a42bc850",
       "description": "Pi 4 / Cortex-A72 recommendation",
       "exported_symbol": "invert25519"
+    },
+    {
+      "path": "invert25519_d3cf4f1d5bee.s",
+      "sha256": "c5cef958f1e8c85822f3d7f23f367b87b9efa7982473937ba6ad925ba57b1b7a",
+      "description": "Fixed-register x24 turn_fold candidate",
+      "exported_symbol": "invert25519"
     }
   ]
 }

@@ -22,18 +22,21 @@
 #error "Use an odd sample count >= 3 and a positive batch size"
 #endif
 
-enum { NF = 4, EMPTY = NF - 1, WARMUP = 20 };
 typedef void (*inversion_fn)(uint64_t *, const uint64_t *);
 extern void bench_65a210bb6a4c(uint64_t *, const uint64_t *);
 extern void bench_043d7a693cb3(uint64_t *, const uint64_t *);
 extern void bench_f8a6dea8cb0e(uint64_t *, const uint64_t *);
+extern void bench_d3cf4f1d5bee(uint64_t *, const uint64_t *);
 extern void bench_empty(uint64_t *, const uint64_t *);
-static const inversion_fn functions[NF] = {
-    bench_65a210bb6a4c, bench_043d7a693cb3, bench_f8a6dea8cb0e, bench_empty,
+/* Keep the baseline first and the empty call last for paired subtraction. */
+static const inversion_fn functions[] = {
+    bench_65a210bb6a4c, bench_043d7a693cb3, bench_f8a6dea8cb0e, bench_d3cf4f1d5bee, bench_empty,
 };
-static const char *const names[NF] = {
-    "65a210bb6a4c", "043d7a693cb3", "f8a6dea8cb0e", "empty",
+static const char *const names[] = {
+    "65a210bb6a4c", "043d7a693cb3", "f8a6dea8cb0e", "d3cf4f1d5bee", "empty",
 };
+enum { NF = sizeof functions / sizeof functions[0], EMPTY = NF - 1, WARMUP = 20 };
+_Static_assert(NF == sizeof names / sizeof names[0], "missing benchmark name");
 static const char *const input_names[] = { "main", "one", "max255" };
 static const uint64_t inputs[][4] = {
     { UINT64_C(0x0123456789abcdef), UINT64_C(0xfedcba9876543210),

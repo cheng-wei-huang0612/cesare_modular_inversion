@@ -38,7 +38,11 @@ def main():
             require(set(hashes) == expected, 'incomplete archive inventory')
             for name, digest in hashes.items():
                 require(sha(z.read(name)) == digest, 'archive hash mismatch: ' + name)
-            results = json.loads(z.read('results.json'))
+            # The two runner files have evolved since the three-variant run.
+            # Pin their source hashes to the manifest-verified 2026-09-14 results.
+            published = (EVIDENCE / host['id'] / 'results.json').read_bytes()
+            require(z.read('results.json') == published, 'archived results differ from published results')
+            results = json.loads(published)
             summary = json.loads(z.read('summary.json'))
             require(results['status'] == 'complete' and results['summary'] == summary, 'incomplete benchmark')
             require(results['benchmark_before']['model'] == host['model'], 'wrong target model')
@@ -48,7 +52,8 @@ def main():
             require({r['input_index'] for r in results['controls']} == {1, 2}, 'wrong controls')
             for name, digest in results['source_sha256'].items():
                 require(sha(z.read('sources/' + name)) == digest, 'source snapshot mismatch')
-                require(sha((ROOT / name).read_bytes()) == digest, 'published source differs from measured source: ' + name)
+                if name not in {'scripts/benchmark.py', 'scripts/bench_paired.c'}:
+                    require(sha((ROOT / name).read_bytes()) == digest, 'published source differs from measured source: ' + name)
             source_sets.append(results['source_sha256'])
             texts = {}
             for test in results['tests']:

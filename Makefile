@@ -35,7 +35,7 @@ test: $(TEST_BIN)
 	@$(TEST_BIN) $(TESTS) $(SEED)
 
 test-all:
-	@set -e; for variant in 65a210bb6a4c 043d7a693cb3 f8a6dea8cb0e; do \
+	@set -e; for variant in 65a210bb6a4c 043d7a693cb3 f8a6dea8cb0e d3cf4f1d5bee; do \
 		$(MAKE) test ASM=invert25519_$$variant.s BUILD_DIR=build/test-$$variant; \
 	done
 

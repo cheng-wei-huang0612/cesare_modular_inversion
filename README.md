@@ -4,9 +4,10 @@
 
 AArch64/NEON modular inversion modulo **p = 2²⁵⁵ − 19** (`2p255m19`), with
 separate recommended schedules for **Pi 4 / Cortex-A72** and **Pi 5 / Cortex-A76**.
-The latest native paired benchmarks measure approximately **3917 cycles on
-Pi 4-class hardware** and **3275 cycles on Pi 5**. Each recommendation uses the
-same C ABI and supports full-width unsigned 256-bit inputs.
+The September benchmarks measured approximately **3917 cycles on Pi 4-class
+hardware** and **3275 cycles on Pi 5**. In December, the new `turn_fold`
+candidate measured **2668–2669 cycles on Pi 5**. All four implementations
+share the same C ABI and support full-width unsigned 256-bit inputs.
 
 The Pi 4 measurement host is specifically a **Raspberry Pi 400 Rev 1.0 at
 1.8 GHz**, sharing the Cortex-A72 core family with Pi 4. Pi 5 measurements use
@@ -21,8 +22,9 @@ p returns zero; other outputs are the canonical inverse in [0, p).
 | Source | Recommendation | Exported C function |
 | --- | --- | --- |
 | `invert25519_65a210bb6a4c.s` | Earlier baseline, retained | `invert25519` |
-| `invert25519_043d7a693cb3.s` | **Pi 5 / Cortex-A76** | `invert25519` |
+| `invert25519_043d7a693cb3.s` | **Pi 5 / Cortex-A76** build default | `invert25519` |
 | `invert25519_f8a6dea8cb0e.s` | **Pi 4 / Cortex-A72** | `invert25519` |
+| `invert25519_d3cf4f1d5bee.s` | Fixed-register x24 `turn_fold`, fastest on Pi 5 in December | `invert25519` |
 
 ```c
 void invert25519(uint64_t out[4], const uint64_t in[4]);
@@ -32,9 +34,9 @@ Each array contains four 64-bit limbs, least-significant limb first. `out` and
 `in` may refer to the same 32-byte buffer. With separate buffers, the input is
 preserved. **Link exactly one implementation** into an application.
 
-The filename suffixes identify the research artifacts, not the SHA-256 prefixes
-of these complete published files. [artifacts.json](artifacts.json) records the
-actual hashes and recommendations. The two earlier assembly files are unchanged.
+The filename suffixes identify the original research artifacts.
+[artifacts.json](artifacts.json) records the SHA-256 hashes of the assembly
+files in this repository and the recommendations for each board.
 
 ```sh
 # Select the A72 schedule explicitly; TARGET does not change CPU settings.
@@ -45,9 +47,10 @@ make bench TARGET=pi4
 make test TARGET=pi5
 make bench TARGET=pi5
 
-# Test all three, or select any retained assembly explicitly.
+# Test all four, or select the turn_fold candidate explicitly.
 make test-all
-make test ASM=invert25519_65a210bb6a4c.s
+make test ASM=invert25519_d3cf4f1d5bee.s
+make bench ASM=invert25519_d3cf4f1d5bee.s
 ```
 
 `TARGET=pi4` and `TARGET=pi5` select source files; there is no runtime dispatch
@@ -77,9 +80,31 @@ It needs `taskset` and permission to open a user-space cycle counter; it does
 The quick `make bench` still uses the pinned `aarch64-bench` submodule.
 The optional historical frequency-locked Pi 5 runner additionally needs `linux-perf`.
 
+## Pi 5 comparison (2026-12-25, UTC+8)
+
+Two invocations of `python3 scripts/benchmark.py` on a Raspberry Pi 5 Model B
+Rev 1.0 used GCC 14.2.0 and CPU 3. Each column reports paired user CPU cycles
+per inversion, using the median of six run medians across both link orders.
+Each run used 501 samples of 1,000 calls per function, including the empty call.
+
+| Source suffix | First invocation | Second invocation |
+| --- | ---: | ---: |
+| `d3cf4f1d5bee` (`turn_fold`) | 2669.00 | 2667.63 |
+| `043d7a693cb3` (Pi 5 default) | 3273.46 | 3273.60 |
+| `f8a6dea8cb0e` | 3300.94 | 3302.26 |
+| `65a210bb6a4c` | 3583.62 | 3584.34 |
+
+`turn_fold` ranked first in all 12 main runs and used **18.47%** and
+**18.51%** fewer cycles than the Pi 5 default. All four implementations
+passed the full GMP suite in both invocations. The governor remained
+`performance`, with 2.4 GHz and throttling flags of `0x0` at every telemetry
+sample. Other cores had intermittent background work. Only the summary is
+retained for this comparison.
+
 ## Pi 4 / Pi 5 performance (2026-09-14)
 
-All three published sources were compiled and tested natively on **both hosts**.
+The three implementations in this table were compiled and tested natively on
+**both hosts**. The later `turn_fold` candidate was absent from this run.
 The table is **paired baseline-corrected CPU cycles per inversion**, summarized
 as the median of six per-run medians. Each run measures 501 samples of 1,000 calls;
 three rounds use forward and reverse object link order.
@@ -118,16 +143,16 @@ Random full-width inputs are used for correctness, not this throughput workload.
 | Commands | [commands](benchmarks/20260914/pi4/commands.json) | [commands](benchmarks/20260914/pi5/commands.json) |
 | Full snapshots, binaries, raw batches | [pi4.zip](benchmarks/20260914/pi4.zip) | [pi5.zip](benchmarks/20260914/pi5.zip) |
 
-This table is a fresh three-implementation comparison using this repository's
-new paired runner. It is separate from both the broader 12-implementation
-research comparison and the older measurements below; their samples are not
-combined. Minor cycle differences between those harnesses should not be read
-as changes to the assembly itself.
+The archives contain the three-implementation runner used for this table.
+The current runner compares four implementations. Compare them within the
+same run because changing the link layout or measurement order can affect timings.
+The September table also excludes the broader 12-implementation research
+comparison and the older measurements below.
 
 ## Correctness and artifact provenance
 
-All three implementations passed the existing GMP suite natively on Pi 400 and
-Pi 5 on 2026-09-14. The new Pi 4 source also passed in the AArch64
+All three implementations in the September table passed the GMP suite natively
+on Pi 400 and Pi 5 on 2026-09-14. The Pi 4 source also passed in the AArch64
 `cesare_ce_dev:arm64` Docker environment with GCC 13.3.0:
 
 ```text
@@ -159,10 +184,11 @@ make verify-artifacts
 python3 scripts/verify_benchmarks.py
 ```
 
-The artifact check reverses the public-symbol rename and verifies the exact
-original SLOTHY output hash. The benchmark check verifies both archives, source
-identity, native correctness records, unchanged machine code, and recomputes
-all paired quantiles and medians from the saved raw batch counts.
+The artifact check verifies all four assembly files and reverses the Pi 4
+public-symbol rename to check the original SLOTHY output hash. The benchmark
+check verifies the September runner and harness against the archived results,
+compares the measured assembly, GMP test and empty call with the current files,
+and recomputes all paired quantiles and medians from the saved raw batch counts.
 
 ## Rerun on Pi 4 or Pi 5
 
@@ -172,8 +198,10 @@ Run directly on either Linux/AArch64 host:
 python3 scripts/benchmark.py
 ```
 
-This compiles all three implementations, runs the full GMP suite for each, and
-then performs the paired benchmark. Use `sudo` only if the host's PMU permissions
+This compiles all four implementations, runs the full GMP suite for each, and
+then performs the paired benchmark. Each sample rotates the four inversions
+and the empty call. The final ranking prints median cycles per inversion
+after subtracting the paired empty call. Use `sudo` only if the host's PMU permissions
 require it. The runner never changes governor/frequency settings and has no
 wall-clock fallback when hardware counters are unavailable.
 

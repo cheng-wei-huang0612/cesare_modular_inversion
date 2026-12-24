@@ -36,7 +36,7 @@ def main():
         raise SystemExit('SLOTHY output mismatch')
     if solver['settings']['id'] != 'f1p5_r2_bottom':
         raise SystemExit('unexpected Pi 4 candidate')
-    print('PASS: three published assembly files and exact symbol-only Pi 4 import.')
+    print(f"PASS: {len(artifacts['artifacts'])} assembly files and exact symbol-only Pi 4 import.")
 
 
 if __name__ == '__main__':
