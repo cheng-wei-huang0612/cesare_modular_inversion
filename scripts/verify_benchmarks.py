@@ -7,6 +7,7 @@ import hashlib
 import json
 import math
 import zipfile
+from fields import load_fields
 
 ROOT = Path(__file__).resolve().parents[1]
 EVIDENCE = ROOT / 'benchmarks/20260914'
@@ -29,6 +30,7 @@ def main():
     manifest = json.loads((EVIDENCE / 'manifest.json').read_text())
     for item in manifest['files']:
         require(sha((EVIDENCE / item['path']).read_bytes()) == item['sha256'], 'evidence hash mismatch: ' + item['path'])
+    variants_by_id = {v['id']: v for v in load_fields()['p25519']['implementations']}
     source_sets = []
     code_sets = []
     for host in manifest['hosts']:
@@ -38,8 +40,9 @@ def main():
             require(set(hashes) == expected, 'incomplete archive inventory')
             for name, digest in hashes.items():
                 require(sha(z.read(name)) == digest, 'archive hash mismatch: ' + name)
-            # The two runner files have evolved since the three-variant run.
-            # Pin their source hashes to the manifest-verified 2026-09-14 results.
+            for rel in ('commands.json', 'summary.json', 'validation/validation.json'):
+                require(z.read(rel) == (EVIDENCE / host['id'] / rel).read_bytes(), 'archive differs: '+rel)
+            # The original runner and inputs are frozen in the measured source snapshot.
             published = (EVIDENCE / host['id'] / 'results.json').read_bytes()
             require(z.read('results.json') == published, 'archived results differ from published results')
             results = json.loads(published)
@@ -52,8 +55,9 @@ def main():
             require({r['input_index'] for r in results['controls']} == {1, 2}, 'wrong controls')
             for name, digest in results['source_sha256'].items():
                 require(sha(z.read('sources/' + name)) == digest, 'source snapshot mismatch')
-                if name not in {'scripts/benchmark.py', 'scripts/bench_paired.c'}:
-                    require(sha((ROOT / name).read_bytes()) == digest, 'published source differs from measured source: ' + name)
+                if name.startswith('invert25519_'):
+                    v = variants_by_id[Path(name).stem.split('_')[1]]
+                    require(v['import_sha256'] == digest, 'import differs from measured source: ' + name)
             source_sets.append(results['source_sha256'])
             texts = {}
             for test in results['tests']:
@@ -63,6 +67,7 @@ def main():
                 text = z.read('objects/' + variant + '.text')
                 require(text and text == z.read('objects/' + variant + '-bench.text'), 'objcopy changed code')
                 require(sha(text) == test['text_sha256'], 'instruction hash mismatch')
+                require(sha(text) == variants_by_id[variant]['text_sha256'], 'live code differs from measured code')
                 texts[variant] = sha(text)
             code_sets.append(texts)
             grouped = defaultdict(list)

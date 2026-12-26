@@ -1,0 +1,81 @@
+{
+  "s2n": {
+    "url": "https://github.com/jargh/s2n-bignum-dev.git",
+    "revision": "136e5a9f60cc7570dd270ccf462644f84ac9ab4e",
+    "fields": [
+      "p25519",
+      "p384",
+      "p521"
+    ],
+    "files": {
+      "include/_internal_s2n_bignum_arm.h": "12af7a50912e69337e4ab2debce0a09a9b335d197ab36ea234c97ae09d1d5036",
+      "arm/curve25519/bignum_inv_p25519.S": "f33bdbd5cab8a891d825de271204f334f96def2eb356aa1edd183fb0d43ef47b",
+      "arm/p384/bignum_inv_p384.S": "c2686a0918c819728d8ec5d4ab8fafacd61455ba6212b984a8b99064ae54c2b4",
+      "arm/p521/bignum_inv_p521.S": "4a25a2410e781266ea6de221b41938be296511a068c11eac28a8f2235abbdf25"
+    }
+  },
+  "nath": {
+    "url": "https://salsa.debian.org/debian/lib25519.git",
+    "revision": "a200b82ca52d7d9aa70ab3c49ab19784f78e82f0",
+    "fields": [
+      "p25519"
+    ],
+    "files": {
+      "crypto_pow/inv25519/arm64-safegcdneon/asm.S": "44272c2ef8564933fccf2cb492adb485eef79cf11fb209c0c864d48b28bc1613",
+      "crypto_pow/inv25519/arm64-safegcdneon/table.c": "e5be3635411ea29b8b3a5b8144abe665ca71d63cd31caec69e9eaa1242edc0e7"
+    }
+  },
+  "blst": {
+    "url": "https://github.com/supranational/blst.git",
+    "revision": "b14d398b4fb16e919b1c48b3f74605f2d2d6f226",
+    "fields": [
+      "p25519"
+    ],
+    "files": {
+      "build/elf/ct_inverse_mod_256-armv8.S": "b977bc36c46325b60475e4a12c8d250e483771769ace8eeca15c22f55ae14e54",
+      "build/elf/mul_mont_256-armv8.S": "99df0e7bc55b07d2555831a58da775217711823713ef0074e9746c8cb0f2707b",
+      "build/mach-o/ct_inverse_mod_256-armv8.S": "445ee039d31e00d93b68d9f51f0a8384cde45f56d627916624ce3b5dcd60d900",
+      "build/mach-o/mul_mont_256-armv8.S": "768b46ac0b0566888ee8a0933c32158fe5f9d2ea0f4439e8d250ec5c549e6097"
+    }
+  },
+  "libsodium": {
+    "url": "https://github.com/jedisct1/libsodium.git",
+    "revision": "0057d1cf87ef9249f609819e87d721abf12a438a",
+    "fields": [
+      "p25519"
+    ],
+    "files": {
+      "src/libsodium/include/sodium/private/common.h": "3f8bac7401f62ccac3a221cec66d91e2184bd7ca29d29741040d3035a78b5bd7",
+      "src/libsodium/include/sodium/private/quirks.h": "321c0a9b9a2b97b7d7eb6b9fdccaee368b231b543af2a6834c4dd85462677f43",
+      "src/libsodium/crypto_core/ed25519/ref10/safegcd.h": "2c8717e30d3ed1a9877fb8a89a357130dde2793920a6a8f5855a770ec4e93810",
+      "src/libsodium/crypto_core/ed25519/ref10/fe_51/constants.h": "758730ac202fcac0c3e54501e55aa7ed72484679712e1878d77988c5e3508547"
+    }
+  },
+  "crrl": {
+    "url": "https://github.com/pornin/crrl.git",
+    "revision": "4cc7cbbe8796ee8d459b815d81318603279879e4",
+    "fields": [
+      "p25519"
+    ],
+    "files": {
+      "src/backend/w64/mod.rs": "a6f30a691541a608520981ee979f7318bc206ec866deb2448b0dfdffb004e310",
+      "src/backend/w64/gf255_m64.rs": "7d0b798e938af59134aeb03e6eb4d0daffab5383040753fb123ab5c23fd49f3d",
+      "src/backend/w64/zz32.rs": "3c316cc9d94d05c3b625f2abe14204819952aa6f4081c026f1993c5cd6fc476c",
+      "src/backend/w64/lagrange.rs": "e9a58db03f24356c8fb3e6cdc3fe2b7aa9cc1289c0abed08367dc3718c85c91d",
+      "src/backend/w64/util32.rs": "5ed2139627d3a79ef9be4a012639c4c0f592e40ef1270ed5ae35cc1b4f74db48"
+    }
+  },
+  "wolfssl": {
+    "url": "https://github.com/wolfSSL/wolfssl.git",
+    "revision": "0829c74d3cfbe0b2e12072a1fe1b57a6374d3a89",
+    "fields": [
+      "p25519"
+    ],
+    "files": {
+      "wolfcrypt/src/port/arm/armv8-curve25519.S": "ea218dc83a09a969e65f57949680f1e9f18357be4ab83d0eb135154c06ab6c86",
+      "wolfssl/wolfcrypt/libwolfssl_sources_asm.h": "ac6b14edbd546920f6d9f72bba8b18580599ee5495593af7260dee32d250c2e1",
+      "wolfssl/wolfcrypt/settings.h": "e252d9347742bff994812da934e7de5141a5ec21842b42b7a69a2f045a315549",
+      "wolfssl/wolfcrypt/visibility.h": "7600b3faf7c71d9320eaef70bc4fc287238106cc816830d5b1acaaebf01a268a"
+    }
+  }
+}

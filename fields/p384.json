@@ -1,0 +1,26 @@
+{
+  "field": "p384",
+  "bits": 384,
+  "modulus": "0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeffffffff0000000000000000ffffffff",
+  "limbs": 6,
+  "symbol": "invert_p384",
+  "alias": "invert_p384_x30",
+  "defaults": {
+    "generic": "b540194bbd52"
+  },
+  "implementations": [
+    {
+      "id": "b540194bbd52",
+      "name": "x30",
+      "path": "asm/aarch64/p384/invert_p384_b540194bbd52.S",
+      "architecture": "aarch64",
+      "requires": "armv8-a+simd",
+      "algorithm": "x30",
+      "status": "candidate",
+      "import_sha256": "b540194bbd52e99befa7fea443fd5f4f599a2023e2614ad2dc9d5db325d762c4",
+      "upstream_sha256": "b540194bbd52e99befa7fea443fd5f4f599a2023e2614ad2dc9d5db325d762c4",
+      "sha256": "702e511111273eebd811f8578855b562e18deb3ab0d795bc001b171efc4d7f4d",
+      "text_sha256": "fb5155db76d88eeb3d961cf8353dca1e17d179fe062f4aacc62746b8fe0ea122"
+    }
+  ]
+}

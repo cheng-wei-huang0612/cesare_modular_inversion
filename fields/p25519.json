@@ -1,0 +1,81 @@
+{
+  "field": "p25519",
+  "bits": 255,
+  "modulus": "0x7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffed",
+  "limbs": 4,
+  "symbol": "invert_p25519",
+  "alias": "invert25519",
+  "defaults": {
+    "generic": "043d7a693cb3",
+    "cortex-a76": "043d7a693cb3",
+    "cortex-a72": "f8a6dea8cb0e"
+  },
+  "implementations": [
+    {
+      "id": "65a210bb6a4c",
+      "name": "default_alt",
+      "path": "asm/aarch64/p25519/invert_p25519_65a210bb6a4c.S",
+      "architecture": "aarch64",
+      "requires": "armv8-a+simd",
+      "algorithm": "x24",
+      "status": "validated",
+      "import_sha256": "186cc14cba822468c920d4274a780d864db4c8b439c0e11e127dffbd1380c8cf",
+      "upstream_sha256": null,
+      "sha256": "1f7865233eccf7f1cec7ba04f2e4da0840e1ee2c7f281620c62377668f97fd49",
+      "text_sha256": "405093f0007260e7a50796a76d6c71fe6e029e3363ac4d20e3fe4095d645b157"
+    },
+    {
+      "id": "043d7a693cb3",
+      "name": "x24_ff",
+      "path": "asm/aarch64/p25519/invert_p25519_043d7a693cb3.S",
+      "architecture": "aarch64",
+      "requires": "armv8-a+simd",
+      "algorithm": "x24",
+      "status": "validated",
+      "import_sha256": "1333983811e657c87e9405de02a968c62f8f947b53dc63b3c7c186c805445670",
+      "upstream_sha256": "043d7a693cb337deecae27dde4a51803bddf0275bf45d19d33cc8f4e97ed336f",
+      "sha256": "82420b8a09dc31d98bae0ebe76dbc4520537512cefb5848f8d101dd082e16bee",
+      "text_sha256": "8ae714fd74cd99234c39c35e0150148ef616342b50a04ccb116b08933d5ad820"
+    },
+    {
+      "id": "f8a6dea8cb0e",
+      "name": "x24_a72",
+      "path": "asm/aarch64/p25519/invert_p25519_f8a6dea8cb0e.S",
+      "architecture": "aarch64",
+      "requires": "armv8-a+simd",
+      "algorithm": "x24",
+      "status": "validated",
+      "import_sha256": "f5502485c80d5142cae369c0279481cd45a87c45ca6f7db061d20c14a42bc850",
+      "upstream_sha256": "f8a6dea8cb0ea4c7d316e5793134f77bb30e4b763245196cf29ff71d592480ac",
+      "sha256": "d532cc31b4ccbaea7a0c0d424a95d38331cbd38c6da4c7d15d9506187527380e",
+      "text_sha256": "93627b84471d31df6e5ddfcb4428cdd90d9130a37cbf68bc207e1f0a7bcd5e3e"
+    },
+    {
+      "id": "d3cf4f1d5bee",
+      "name": "turn_fold",
+      "path": "asm/aarch64/p25519/invert_p25519_d3cf4f1d5bee.S",
+      "architecture": "aarch64",
+      "requires": "armv8-a+simd",
+      "algorithm": "x24",
+      "status": "validated",
+      "import_sha256": "cb6dd2e0debf6bf2f6f343fea4ba5e0de46fcff5f5c1375a2b26a47d5e71a5ac",
+      "upstream_sha256": "d3cf4f1d5bee67d0eb24517a0fa4d4a3ca4ca8e265913a84653197442e1c8a32",
+      "sha256": "efc4eb5f721089a99ef1c39e71020726858d87aeaf567b6573ea2c19e5fb18b2",
+      "text_sha256": "54e72e2d29daec21ccfb54ba06cbd5dde9b3d3fc7bdd4f888452ad9f1fd06db6",
+      "proof": "hol-light/p25519/turn_fold"
+    },
+    {
+      "id": "176fb6f46201",
+      "name": "fvgs_innerloop",
+      "path": "asm/aarch64/p25519/invert_p25519_176fb6f46201.S",
+      "architecture": "aarch64",
+      "requires": "armv8-a+simd",
+      "algorithm": "x30",
+      "status": "candidate",
+      "import_sha256": "8ebecb054baceaca6e55d91ad51689e8164a782ec6d035f2d6d8810741754d52",
+      "upstream_sha256": "176fb6f4620165662f67f53dbe46eaa9f97aa3e23a9d48b10e3aab60e738924c",
+      "sha256": "bbbf2557be186dfb7f4913100be54ac2fbe9c0e0c8b5640863692694b3c9fe9b",
+      "text_sha256": "4bab4522bc848c20c775b149c59f800c0333cf1009d0009e80444faeeb5f3332"
+    }
+  ]
+}

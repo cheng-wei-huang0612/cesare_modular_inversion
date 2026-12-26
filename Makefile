@@ -1,73 +1,60 @@
-CC ?= cc
+# Build one ordinary relocatable object per selected field.
+CC = cc
+PYTHON ?= python3
+export CC FIELD IMPL CPU PIN CORE TESTS SEED CASE OFFLINE
+export PYTHONDONTWRITEBYTECODE := 1
 
-TARGET ?= pi5
-ASM_pi4 := invert25519_f8a6dea8cb0e.s
-ASM_pi5 := invert25519_043d7a693cb3.s
-ASM ?= $(ASM_$(TARGET))
-ifeq ($(strip $(ASM)),)
-$(error TARGET must be pi4 or pi5, or set ASM explicitly)
-endif
-# Separate binaries by implementation so switching TARGET cannot reuse old code.
-BUILD_DIR ?= build/$(basename $(notdir $(ASM)))
-BENCH_BIN := $(BUILD_DIR)/bench
-TEST_BIN := $(BUILD_DIR)/test
-ASM_STAMP := $(BUILD_DIR)/selected-asm
-HAL_DIR := aarch64-bench/hal
+LAYOUT = $(if $(filter 1,$(ISOLATED)),--isolated,)
+HOL_DIR = verification/hol-light/p25519/turn_fold
 
-CFLAGS ?= -O3
-COMMON_CFLAGS := $(CFLAGS) -std=c11 -Wall -Wextra -Wpedantic -Werror
-TESTS ?= 1000000
-SEED ?= 0x25519
-BENCH_CPU ?= 3
+.NOTPARALLEL:
+.PHONY: all list test test-all bench bench-quick bench-all bench-check check-ct \
+        valgrind welch verify verify-artifacts proof report check-public clean clean-deps
 
-.PHONY: all bench test test-all verify-artifacts clean FORCE
+all:
+	@$(PYTHON) scripts/tasks.py build
 
-all: $(BENCH_BIN) $(TEST_BIN)
+list test valgrind welch:
+	@$(PYTHON) scripts/tasks.py $@
 
-bench: $(BENCH_BIN)
-	@if ! command -v taskset >/dev/null 2>&1; then \
-		echo "error: taskset is required for a pinned AArch64 benchmark" >&2; \
-		exit 1; \
-	fi
-	@taskset -c $(BENCH_CPU) $(BENCH_BIN)
+test-all: test
+check-ct: valgrind welch
 
-test: $(TEST_BIN)
-	@$(TEST_BIN) $(TESTS) $(SEED)
+bench:
+	@$(PYTHON) scripts/benchmark.py $(LAYOUT)
+	@$(PYTHON) scripts/report.py
 
-test-all:
-	@set -e; for variant in 65a210bb6a4c 043d7a693cb3 f8a6dea8cb0e d3cf4f1d5bee; do \
-		$(MAKE) test ASM=invert25519_$$variant.s BUILD_DIR=build/test-$$variant; \
-	done
+bench-quick:
+	@$(PYTHON) scripts/benchmark.py --quick $(LAYOUT)
+	@$(PYTHON) scripts/report.py
+
+bench-all:
+	@$(PYTHON) scripts/benchmark.py --external $(if $(filter 1,$(QUICK)),--quick,) $(LAYOUT)
+	@$(PYTHON) scripts/report.py
+
+bench-check:
+	@$(PYTHON) scripts/benchmark.py --check-only
+
+report:
+	@$(PYTHON) scripts/report.py $(INPUT) $(if $(OUTPUT),--output "$(OUTPUT)",) \
+		$(if $(filter 1,$(COMPLETE)),--complete,) $(if $(filter own,$(COMPLETE)),--complete-own,)
 
 verify-artifacts:
-	python3 scripts/verify_artifacts.py
+	@$(PYTHON) scripts/verify_artifacts.py
 
-$(BUILD_DIR):
-	@mkdir -p $@
+verify: verify-artifacts
+	@$(PYTHON) scripts/verify_benchmarks.py
+	@$(PYTHON) -m unittest discover -s $(HOL_DIR)/tools
+	@$(PYTHON) -m unittest discover -s tests
 
-FORCE:
+proof: verify-artifacts
+	@$(HOL_DIR)/do replay
 
-$(ASM_STAMP): FORCE | $(BUILD_DIR)
-	@printf '%s\n' '$(abspath $(ASM))' > $@.tmp
-	@if ! cmp -s $@.tmp $@; then mv $@.tmp $@; else $(RM) $@.tmp; fi
-
-$(BENCH_BIN): bench.c $(ASM) $(ASM_STAMP) | $(BUILD_DIR)
-	@if [ ! -f "$(HAL_DIR)/hal.c" ] || [ ! -f "$(HAL_DIR)/hal.h" ]; then \
-		echo "error: aarch64-bench submodule is not initialized" >&2; \
-		echo "run: git submodule update --init" >&2; \
-		exit 1; \
-	fi
-	$(CC) $(COMMON_CFLAGS) -DPERF_CYCLES -I$(HAL_DIR) \
-		bench.c $(HAL_DIR)/hal.c $(ASM) -o $@
-
-$(TEST_BIN): test.c $(ASM) $(ASM_STAMP) | $(BUILD_DIR)
-	@if ! command -v pkg-config >/dev/null 2>&1 || ! pkg-config --exists gmp; then \
-		echo "error: GMP development files are required for make test" >&2; \
-		echo "on Raspberry Pi OS, run: sudo apt install libgmp-dev pkg-config" >&2; \
-		exit 1; \
-	fi
-	$(CC) $(COMMON_CFLAGS) $$(pkg-config --cflags gmp) \
-		test.c $(ASM) $$(pkg-config --libs gmp) -o $@
+check-public:
+	@$(PYTHON) scripts/check_public.py
 
 clean:
-	$(RM) -r $(BUILD_DIR)
+	$(RM) -r build bench-build/objects bench-build/binaries
+
+clean-deps:
+	$(RM) -r bench-build/sources bench-build/cache

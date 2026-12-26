@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #define _GNU_SOURCE
 
 #include <errno.h>
@@ -14,7 +15,8 @@
 #define DEFAULT_SEED UINT64_C(0x25519)
 #define FERMAT_RANDOM_TESTS UINT64_C(1024)
 
-void invert25519(uint64_t out[4], const uint64_t in[4]);
+#include "invert.h"
+extern int check_abi(uint64_t *, const uint64_t *);
 
 struct test_context {
     mpz_t modulus;
@@ -29,17 +31,16 @@ struct test_context {
     uint64_t calls;
 };
 
-static void print_words(const char *name, const uint64_t value[4])
+static void print_words(const char *name, const uint64_t value[LIMBS])
 {
-    fprintf(stderr,
-            "%s = 0x%016" PRIx64 "%016" PRIx64 "%016" PRIx64
-            "%016" PRIx64 "\n",
-            name, value[3], value[2], value[1], value[0]);
+    fprintf(stderr, "%s = 0x", name);
+    for (int i = LIMBS - 1; i >= 0; --i) fprintf(stderr, "%016" PRIx64, value[i]);
+    fputc('\n', stderr);
 }
 
 static int fail_case(const char *label, const char *reason,
-                     const uint64_t input[4], const uint64_t expected[4],
-                     const uint64_t actual[4])
+                     const uint64_t input[LIMBS], const uint64_t expected[LIMBS],
+                     const uint64_t actual[LIMBS])
 {
     fprintf(stderr, "FAIL [%s]: %s\n", label, reason);
     print_words("input   ", input);
@@ -48,25 +49,26 @@ static int fail_case(const char *label, const char *reason,
     return -1;
 }
 
-static void import_words(mpz_t value, const uint64_t words[4])
+static void import_words(mpz_t value, const uint64_t words[LIMBS])
 {
-    mpz_import(value, 4, -1, sizeof(words[0]), 0, 0, words);
+    mpz_import(value, LIMBS, -1, sizeof(words[0]), 0, 0, words);
 }
 
-static void export_words(uint64_t words[4], const mpz_t value)
+static void export_words(uint64_t words[LIMBS], const mpz_t value)
 {
     size_t count = 0;
-    memset(words, 0, 4 * sizeof(words[0]));
+    memset(words, 0, LIMBS * sizeof(words[0]));
+    if (mpz_sizeinbase(value, 2) > 64*LIMBS) abort();
     mpz_export(words, &count, -1, sizeof(words[0]), 0, 0, value);
 }
 
 static int run_case(struct test_context *ctx, const char *label,
-                    const uint64_t input[4], int check_fermat)
+                    const uint64_t input[LIMBS], int check_fermat)
 {
-    uint64_t input_copy[4];
-    uint64_t output[4];
-    uint64_t expected_words[4];
-    uint64_t alias[4];
+    uint64_t input_copy[LIMBS];
+    uint64_t output[LIMBS];
+    uint64_t expected_words[LIMBS];
+    uint64_t alias[LIMBS];
 
     memcpy(input_copy, input, sizeof(input_copy));
     import_words(ctx->input, input);
@@ -80,7 +82,8 @@ static int run_case(struct test_context *ctx, const char *label,
     }
     export_words(expected_words, ctx->expected);
 
-    invert25519(output, input);
+    if (check_abi(output, input))
+        return fail_case(label, "ABI violation", input_copy, expected_words, output);
     ctx->calls++;
     if (memcmp(input, input_copy, sizeof(input_copy)) != 0) {
         return fail_case(label, "input was modified", input_copy,
@@ -118,7 +121,7 @@ static int run_case(struct test_context *ctx, const char *label,
     }
 
     memcpy(alias, input, sizeof(alias));
-    invert25519(alias, alias);
+    INVERT(alias, alias);
     ctx->calls++;
     if (memcmp(alias, expected_words, sizeof(alias)) != 0) {
         return fail_case(label, "in-place alias mismatch", input_copy,
@@ -139,61 +142,52 @@ static uint64_t splitmix64(uint64_t *state)
     return value ^ (value >> 31);
 }
 
+static int boundary(struct test_context *ctx, mpz_t value, const char *label)
+{
+    uint64_t words[LIMBS];
+    if (mpz_sgn(value) < 0 || mpz_sizeinbase(value, 2) > 64*LIMBS) return 0;
+    export_words(words, value);
+    return run_case(ctx, label, words, 1);
+}
+
 static int run_fixed_cases(struct test_context *ctx)
 {
-    static const char *const labels[] = {
-        "zero", "one", "p-1", "p", "p+1", "2p-1", "2p", "2p+1",
-        "2^255-1", "2^255", "2^256-1"
-    };
-    mpz_t values[sizeof(labels) / sizeof(labels[0])];
-    uint64_t words[4];
-    size_t i;
-    int result = 0;
-
-    for (i = 0; i < sizeof(values) / sizeof(values[0]); i++) {
-        mpz_init(values[i]);
+    mpz_t value;
+    mpz_init(value);
+    int result = -1;
+    /* Includes high unused field bits for primes narrower than the storage. */
+    for (int bit = 0; bit <= LIMBS * 64; bit++) {
+        mpz_ui_pow_ui(value, 2, bit);
+        mpz_sub_ui(value, value, 1);
+        for (int j = 0; j < 3; j++, mpz_add_ui(value, value, 1))
+            if (boundary(ctx, value, "power of two")) goto done;
     }
-
-    mpz_set_ui(values[0], 0);
-    mpz_set_ui(values[1], 1);
-    mpz_sub_ui(values[2], ctx->modulus, 1);
-    mpz_set(values[3], ctx->modulus);
-    mpz_add_ui(values[4], ctx->modulus, 1);
-    mpz_mul_ui(values[5], ctx->modulus, 2);
-    mpz_sub_ui(values[5], values[5], 1);
-    mpz_mul_ui(values[6], ctx->modulus, 2);
-    mpz_add_ui(values[7], values[6], 1);
-    mpz_ui_pow_ui(values[8], 2, 255);
-    mpz_sub_ui(values[8], values[8], 1);
-    mpz_ui_pow_ui(values[9], 2, 255);
-    mpz_ui_pow_ui(values[10], 2, 256);
-    mpz_sub_ui(values[10], values[10], 1);
-
-    for (i = 0; i < sizeof(values) / sizeof(values[0]); i++) {
-        export_words(words, values[i]);
-        if (run_case(ctx, labels[i], words, 1) != 0) {
-            result = -1;
-            break;
-        }
+    unsigned int upper = LIMBS*64 - mpz_sizeinbase(ctx->modulus, 2);
+    for (unsigned int bit = 0; bit <= upper; bit++) {
+        mpz_mul_2exp(value, ctx->modulus, bit);
+        mpz_sub_ui(value, value, 1);
+        for (int j = 0; j < 3; j++, mpz_add_ui(value, value, 1))
+            if (boundary(ctx, value, "multiple of p")) goto done;
     }
-
-    for (i = 0; i < sizeof(values) / sizeof(values[0]); i++) {
-        mpz_clear(values[i]);
-    }
+    mpz_ui_pow_ui(value, 2, 64*LIMBS);
+    mpz_sub_ui(value, value, 1);
+    mpz_fdiv_q(value, value, ctx->modulus);
+    mpz_mul(value, value, ctx->modulus);
+    result = boundary(ctx, value, "largest multiple");
+done:
+    mpz_clear(value);
     return result;
 }
 
 static int run_integer_patterns(struct test_context *ctx)
 {
     int64_t value;
-    uint64_t words[4];
+    uint64_t words[LIMBS];
 
     for (value = -4000; value <= 4000; value++) {
         const uint64_t extension = value < 0 ? UINT64_MAX : 0;
         words[0] = (uint64_t)value;
-        words[1] = extension;
-        words[2] = extension;
-        words[3] = extension;
+        for (int i = 1; i < LIMBS; ++i) words[i] = extension;
         if (run_case(ctx, "integer-bit-pattern", words, 1) != 0) {
             fprintf(stderr, "integer value = %" PRId64 "\n", value);
             return -1;
@@ -206,14 +200,11 @@ static int run_random_cases(struct test_context *ctx, uint64_t count,
                             uint64_t seed)
 {
     uint64_t state = seed;
-    uint64_t words[4];
+    uint64_t words[LIMBS];
     uint64_t i;
 
     for (i = 0; i < count; i++) {
-        words[0] = splitmix64(&state);
-        words[1] = splitmix64(&state);
-        words[2] = splitmix64(&state);
-        words[3] = splitmix64(&state);
+        for (int j = 0; j < LIMBS; ++j) words[j] = splitmix64(&state);
         if (run_case(ctx, "random", words, i < FERMAT_RANDOM_TESTS) != 0) {
             fprintf(stderr, "random case = %" PRIu64 ", seed = 0x%016"
                             PRIx64 "\n",
@@ -242,7 +233,7 @@ static void *guarded_page(size_t page_size)
 
 static int run_guard_page_tests(struct test_context *ctx)
 {
-    static const uint64_t one[4] = {1, 0, 0, 0};
+    static const uint64_t one[LIMBS] = {1, 0, 0, 0};
     const long page_size_long = sysconf(_SC_PAGESIZE);
     size_t page_size;
     unsigned char *input_mapping;
@@ -274,7 +265,7 @@ static int run_guard_page_tests(struct test_context *ctx)
 
         memcpy(input, one, sizeof(one));
         memset(output, 0, sizeof(one));
-        invert25519(output, input);
+        INVERT(output, input);
         ctx->calls++;
         if (memcmp(input, one, sizeof(one)) != 0 ||
             memcmp(output, one, sizeof(one)) != 0) {
@@ -285,7 +276,7 @@ static int run_guard_page_tests(struct test_context *ctx)
         }
 
         memcpy(input, one, sizeof(one));
-        invert25519(input, input);
+        INVERT(input, input);
         ctx->calls++;
         if (memcmp(input, one, sizeof(one)) != 0) {
             fprintf(stderr, "FAIL [guard-page]: in-place mismatch\n");
@@ -307,7 +298,7 @@ static int parse_u64(const char *text, uint64_t *value)
 
     errno = 0;
     parsed = strtoull(text, &end, 0);
-    if (errno != 0 || end == text || *end != '\0') {
+    if (*text == '-' || errno != 0 || end == text || *end != '\0') {
         return -1;
     }
     *value = (uint64_t)parsed;
@@ -334,23 +325,32 @@ int main(int argc, char **argv)
 
     mpz_inits(ctx.modulus, ctx.exponent, ctx.input, ctx.residue, ctx.expected,
               ctx.actual, ctx.product, ctx.fermat, NULL);
-    mpz_ui_pow_ui(ctx.modulus, 2, 255);
-    mpz_sub_ui(ctx.modulus, ctx.modulus, 19);
+    if (mpz_set_str(ctx.modulus, PRIME_HEX, 0)) abort();
     mpz_sub_ui(ctx.exponent, ctx.modulus, 2);
     ctx.cases = 0;
     ctx.calls = 0;
 
-    printf("Testing invert25519 with GMP reference\n");
+    const char *replay = getenv("CASE");
+    if (replay && *replay) {
+        if (mpz_set_str(ctx.input, replay, 0) || mpz_sgn(ctx.input) < 0 ||
+            mpz_sizeinbase(ctx.input, 2) > 64*LIMBS) {
+            fprintf(stderr, "Invalid or oversized CASE\n");
+            goto cleanup;
+        }
+        if (boundary(&ctx, ctx.input, "replay")) goto cleanup;
+        puts("PASS replay with GMP, Fermat, ABI and alias checks");
+        result = EXIT_SUCCESS;
+        goto cleanup;
+    }
+
     printf("Random inputs: %" PRIu64 ", seed: 0x%016" PRIx64 "\n",
            random_tests, seed);
     fflush(stdout);
-
     if (run_fixed_cases(&ctx) != 0 ||
         run_integer_patterns(&ctx) != 0 ||
         run_random_cases(&ctx, random_tests, seed) != 0 ||
-        run_guard_page_tests(&ctx) != 0) {
+        run_guard_page_tests(&ctx) != 0)
         goto cleanup;
-    }
 
     printf("PASS: %" PRIu64 " inputs, %" PRIu64
            " assembly calls, including guard-page checks\n",

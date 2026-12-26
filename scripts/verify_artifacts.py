@@ -1,24 +1,55 @@
 #!/usr/bin/env python3
 """Verify published assembly hashes and the Pi 4 symbol-only import."""
-from pathlib import Path
-import hashlib
 import json
+import platform
 import re
+import subprocess
+import sys
+import tempfile
+import zipfile
+from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+from fields import CC, ROOT, assemble, load_fields, run, sha, text_section
 
 
-def sha(data):
-    return hashlib.sha256(data).hexdigest()
+def check_symbols(obj, names):
+    prefix = "_" if obj.read_bytes()[:4] == bytes.fromhex("cffaedfe") else ""
+    symbols = subprocess.check_output(["nm", "-g", obj], text=True).splitlines()
+    expected = {prefix+name for name in names}
+    entries = {line.split()[-1] for line in symbols if re.fullmatch(r"0+ T \w+", line)}
+    if entries != expected or len(entries) != len(symbols):
+        raise SystemExit(f"Unexpected public symbols in {obj.name}")
+
+
+def check_code():
+    specs = load_fields()
+    variants = [(spec, v) for spec in specs.values() for v in spec["implementations"]]
+    expected = {ROOT / v["path"] for _, v in variants}
+    if set((ROOT / "asm").rglob("*.S")) != expected:
+        raise SystemExit("Assembly inventory and field manifests differ")
+    cc = CC if platform.machine() in ("arm64", "aarch64") else ["clang", "--target=aarch64-linux-gnu"]
+    with tempfile.TemporaryDirectory() as temp:
+        for spec, v in variants:
+            obj = assemble(v, Path(temp) / "api.o", cc=cc)
+            timed = assemble(v, Path(temp) / "timed.o", "bench_"+v["id"], cc)
+            check_symbols(obj, [spec["symbol"], spec["alias"]])
+            check_symbols(timed, ["bench_"+v["id"]])
+            code = text_section(obj.read_bytes())
+            if code != text_section(timed.read_bytes()):
+                raise SystemExit("Benchmark code differs from library code")
+            if v.get("proof"):
+                proof = ROOT / "verification" / v["proof"]
+                run(sys.executable, "-B", proof / "tools/check_target.py")
+                if code != text_section((proof / "asm/turn_fold.elf").read_bytes()):
+                    raise SystemExit("Proof and implementation bytes differ")
+    return len(variants)
 
 
 def main():
-    artifacts = json.loads((ROOT / 'artifacts.json').read_text())
-    for item in artifacts['artifacts']:
-        if sha((ROOT / item['path']).read_bytes()) != item['sha256']:
-            raise SystemExit('assembly hash mismatch: ' + item['path'])
+    count_files = check_code()
     record = json.loads((ROOT / 'provenance/pi4-import.json').read_text())
-    raw = (ROOT / record['output']).read_bytes()
+    with zipfile.ZipFile(ROOT / record['archive']) as z:
+        raw = z.read('sources/' + record['output'])
     if sha(raw) != record['output_sha256']:
         raise SystemExit('Pi 4 publication hash mismatch')
     restored, count = re.subn(
@@ -36,7 +67,7 @@ def main():
         raise SystemExit('SLOTHY output mismatch')
     if solver['settings']['id'] != 'f1p5_r2_bottom':
         raise SystemExit('unexpected Pi 4 candidate')
-    print(f"PASS: {len(artifacts['artifacts'])} assembly files and exact symbol-only Pi 4 import.")
+    print(f"PASS: {count_files} assembly files and exact symbol-only Pi 4 import.")
 
 
 if __name__ == '__main__':

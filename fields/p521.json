@@ -1,0 +1,26 @@
+{
+  "field": "p521",
+  "bits": 521,
+  "modulus": "0x1ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+  "limbs": 9,
+  "symbol": "invert_p521",
+  "alias": "invert_p521_x30",
+  "defaults": {
+    "generic": "1676c08cbb0a"
+  },
+  "implementations": [
+    {
+      "id": "1676c08cbb0a",
+      "name": "x30",
+      "path": "asm/aarch64/p521/invert_p521_1676c08cbb0a.S",
+      "architecture": "aarch64",
+      "requires": "armv8-a+simd",
+      "algorithm": "x30",
+      "status": "candidate",
+      "import_sha256": "1676c08cbb0ae82a9f836b2231a940577565f16a868ec935a7167276cd17ca4e",
+      "upstream_sha256": "1676c08cbb0ae82a9f836b2231a940577565f16a868ec935a7167276cd17ca4e",
+      "sha256": "692b49beb2b3d1b346befc170d9e1b874ae338b32d2d3f42f07bba21dd1a5beb",
+      "text_sha256": "0a8173efa5bd1d923c3f69600b44fdf8020136ee88b12f25410723d2e20b8516"
+    }
+  ]
+}

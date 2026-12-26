@@ -1,338 +1,189 @@
 #!/usr/bin/env python3
-"""Compile, validate and compare all inversion variants on Linux/AArch64.
-
-This runner reads user-space hardware CPU cycles through perf_event_open; it
-does not require the perf executable or change governor/frequency settings.
-GMP headers/libraries, cc, objcopy and taskset must already be installed.
-"""
+"""Measure local AArch64 inverse implementations on the current device."""
 import argparse
-from collections import defaultdict
-import datetime
-import fcntl
-import hashlib
-import json
+import csv
 import os
-from pathlib import Path
-import platform
+import random
 import re
-import shlex
-import shutil
-import signal
-from statistics import median
 import subprocess
+import tempfile
 import time
+from pathlib import Path
+
+from dependencies import BENCH, DEPS, RUSTC, competitors
+from fields import BUILD, CACHE, CC, MAC, ROOT, assemble, gmp_flags, run, selected, sha
+
+MAIN = int("77665544332211000f1e2d3c4b5a6978fedcba98765432100123456789abcdef", 16)
+COLUMNS = ("cpu core field implementation workload profile layout round order warmup samples "
+           "batch p10 median p90 rejected vectors origin compiler gmp rust status").split()
 
 
-REPO = Path(__file__).resolve().parents[1]
-VARIANTS = ("65a210bb6a4c", "043d7a693cb3", "f8a6dea8cb0e", "d3cf4f1d5bee")
+def cases(spec, path, quick, own=False):
+    p = int(spec["modulus"], 16)
+    width = spec["limbs"] * 8
+    seed = int(spec["field"][1:], 16)
+    rng = random.Random(seed)
+    fixed = MAIN if width == 32 else rng.randrange(p//2, p)
+    data = [fixed, 1, p-1] + [rng.randrange(1, p) for _ in range(1000 if quick else 16384)]
+    for bit in range(p.bit_length()):
+        for d in (-1, 0, 1):
+            x = (1 << bit) + d
+            if 0 < x < p:
+                data.extend((x, p-x))
+    unique = dict.fromkeys(data)
+    if own:
+        unique[(1 << (8*width))-1] = None
+    with path.open("wb") as fp:
+        for x in unique:
+            fp.write(x.to_bytes(width, "little"))
+            fp.write((pow(x, -1, p) if x % p else 0).to_bytes(width, "little"))
+    return len(unique)
 
 
-def sha256(path):
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+def detect_cpu():
+    if MAC:
+        try:
+            brand = subprocess.check_output(["sysctl", "-n", "machdep.cpu.brand_string"],
+                                            text=True, stderr=subprocess.DEVNULL)
+        except (OSError, subprocess.CalledProcessError):
+            return "generic"
+        return "apple-m4" if brand.strip().startswith("Apple M4") else "generic"
+    info = Path("/proc/cpuinfo").read_text()
+    part = re.search(r"CPU part\s*:\s*(0x[0-9a-f]+)", info)
+    return {"0xd08": "cortex-a72", "0xd0b": "cortex-a76"}.get(part[1] if part else "", "generic")
 
 
-def write_json(path, data):
-    temporary = path.with_name(path.name + ".tmp")
-    temporary.write_text(json.dumps(data, indent=2) + "\n")
-    temporary.replace(path)
+def pin():
+    if not MAC:
+        os.sched_setaffinity(0, {int(os.environ.get("PIN") or max(os.sched_getaffinity(0)))})
 
 
-def read_optional(path):
+def version(cmd):
     try:
-        return Path(path).read_bytes().rstrip(b"\x00\n").decode(errors="replace")
-    except OSError as exc:
-        return {"unavailable": str(exc)}
+        s = subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL)
+        return re.search(r"\b\d+\.\d+(?:\.\d+)?\b", s)[0]
+    except (OSError, subprocess.SubprocessError, TypeError):
+        return "unknown"
+
+
+def link(spec, items, dest, n, batch, reverse, own):
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    entries = "".join(f'ENTRY("{name}", {symbol})\n' for name, symbol, _ in items)
+    (dest.parent / "entries.inc").write_text(entries)
+    objects = list(dict.fromkeys(o for _, _, objs in items for o in objs))
+    libs = []
+    if "mpn_sec_invert" in entries or "mpz_invert" in entries:
+        libs = ["-DWITH_GMP", *gmp_flags()]
+    common = [BENCH / "benchmark.c", BENCH / ("apple_pmu.c" if MAC else "linux_pmu.c"),
+              BENCH / "empty.S"]
+    run(*CC, "-O3", "-Wall", "-Wextra", "-I", dest.parent, "-DLIMBS="+str(spec["limbs"]),
+        f"-DBATCH={batch}", f"-DCASES={n}", *(["-DOWN_ONLY"] if own else []),
+        *common, *(objects[::-1] if reverse else objects),
+        *libs, *([] if MAC else ["-no-pie", "-Wl,-z,noexecstack"]), "-o", dest)
+    return dest
+
+
+def measure(exe, data, core, mode, samples, warm):
+    """Restart the whole repetition if macOS keeps scheduling the wrong cluster."""
+    for attempt in range(6):
+        result = subprocess.run([exe, data, core, mode, str(samples), str(warm)],
+                                capture_output=True, text=True)
+        if not result.returncode:
+            return result.stdout.splitlines()
+        error = result.stderr.strip()
+        if not MAC or error != "Could not collect a batch on the requested core type" or attempt == 5:
+            raise SystemExit(error or f"Measurement failed with status {result.returncode}")
+        print(f"Discarded repetition on the wrong cluster. Retrying {core} {mode}.", flush=True)
+        time.sleep(1 << attempt)
+
+
+def benchmark(args, report, spec, variants):
+    field = spec["field"]
+    obj = CACHE / "objects" / field
+    out = CACHE / "binaries" / field
+    out.mkdir(parents=True, exist_ok=True)
+    warm, samples, batch, rounds = (5, 51, 100, 1) if args.quick else (20, 501, 1000, 3)
+    data = out / "cases.bin"
+    n = cases(spec, data, args.quick, not args.external)
+    items = []
+    meta = dict(cpu=args.cpu, field=field, profile="quick" if args.quick else "full",
+                warmup=warm, samples=samples, batch=batch, vectors=sha(data.read_bytes()),
+                layout="isolated" if args.isolated else "paired",
+                compiler=version([*CC, "--version"]), rust="-", gmp="-")
+    origins = {}
+    for v in variants:
+        name = v["id"]
+        symbol = "bench_"+name
+        items.append((name, symbol, [assemble(v, obj / (name+".o"), symbol)]))
+        origins[name] = v["text_sha256"]
+    if args.external:
+        meta["rust"] = os.getenv("RUST_VERSION") or version([RUSTC, "--version"])
+        meta["gmp"] = version(["pkg-config", "--modversion", "gmp"])
+        for name, symbol, objects in competitors(spec, args.cpu, obj):
+            if not symbol:
+                report.writerow(dict(meta, implementation=name, status="skip"))
+                continue
+            items.append((name, symbol, objects))
+            origins[name] = DEPS[name]["revision"] if name in DEPS else meta["gmp"]
+    groups = [[i] for i in items] if args.isolated else [items]
+    orders = ["forward"] if args.quick or args.isolated else ["forward", "reverse"]
+    for group in groups:
+        binaries = {}
+        for order in orders:
+            dest = out / (group[0][0] if args.isolated else "paired") / order
+            exe = link(spec, group, dest, n, batch, order == "reverse", not args.external)
+            run(exe, data, "-", "check", "3", "0")
+            binaries[order] = exe
+        print(f"{field} checked {len(group)} implementations against {n} vectors per executable", flush=True)
+        if args.check_only:
+            continue
+        schedule = [(i+1, order, w) for i in range(rounds) for order in orders
+                    for w in (["fixed"] if args.quick else ["fixed", "stream", "chain"])]
+        if not args.quick:
+            schedule.extend((1, "forward", w) for w in ("one", "p-minus-one"))
+            if not args.external:
+                schedule.append((1, "forward", "width-max"))
+        for core in args.cores:
+            for i, order, mode in schedule:
+                lines = measure(binaries[order], data, core, mode, samples, warm)
+                if len(lines) != len(group) or {s.split()[0] for s in lines} != {x[0] for x in group}:
+                    raise ValueError("Incomplete samples")
+                for line in lines:
+                    name, lo, mid, hi, rejected = line.split()
+                    if not 0 < float(lo) <= float(mid) <= float(hi) < 1e10:
+                        raise ValueError(line)
+                    report.writerow(dict(meta, core=core, implementation=name,
+                                         workload=mode, round=i, order=order, p10=lo, median=mid,
+                                         p90=hi, rejected=rejected, origin=origins[name], status="ok"))
+                print(field, core, i, order, mode, " ".join(
+                    f"{s.split()[0]}={float(s.split()[2]):.1f}" for s in lines), flush=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--cpu", type=int, default=3, help="benchmark/test CPU (default: 3)")
-    parser.add_argument("--control-cpu", type=int, default=0, help="runner/compiler CPU (default: 0)")
-    parser.add_argument("--rounds", type=int, default=3, help="rounds, each using both link orders")
-    parser.add_argument("--samples", type=int, default=501, help="odd sample count >= 3")
-    parser.add_argument("--batch", type=int, default=1000, help="calls per sample")
-    parser.add_argument("--tests", type=int, default=1_000_000, help="GMP random cases per variant")
-    parser.add_argument("--seed", type=lambda value: int(value, 0), default=0x25519)
-    parser.add_argument("--timeout", type=float, default=600, help="seconds per subprocess")
-    parser.add_argument("--output", type=Path, help="new output directory; must not exist")
+    for key in ("quick", "external", "isolated", "check-only"):
+        parser.add_argument("--"+key, action="store_true")
     args = parser.parse_args()
-    if args.rounds <= 0 or args.batch <= 0 or args.tests < 0 or args.timeout <= 0:
-        parser.error("rounds, batch and timeout must be positive; tests must be nonnegative")
-    if args.samples < 3 or args.samples % 2 != 1:
-        parser.error("samples must be odd and >= 3")
-    if args.samples > 100_001 or args.batch > 2_147_483_647:
-        parser.error("samples or batch exceeds the C harness limits")
-    if not 0 <= args.seed <= 2**64 - 1 or args.tests > 2**64 - 1:
-        parser.error("seed and tests must fit unsigned 64-bit integers")
-    if platform.system() != "Linux" or platform.machine() != "aarch64":
-        parser.error("run directly on a Linux/AArch64 host, such as Pi 4 or Pi 5")
-    allowed = os.sched_getaffinity(0)
-    if args.cpu == args.control_cpu or {args.cpu, args.control_cpu} - allowed:
-        parser.error(f"choose distinct CPUs from the available set: {sorted(allowed)}")
-    for executable in ("cc", "objcopy", "taskset"):
-        if not shutil.which(executable):
-            parser.error(f"missing prerequisite: {executable}")
-    relative_sources = [Path(f"invert25519_{variant}.s") for variant in VARIANTS]
-    relative_sources += [Path("test.c"), Path("scripts/benchmark.py"),
-                         Path("scripts/bench_paired.c"), Path("scripts/bench_empty.s")]
-    for relative in relative_sources:
-        if not (REPO / relative).is_file():
-            parser.error(f"missing source: {relative}")
-
-    # Prevent overlapping copies of this runner owned by the same user.
-    lock = open(f"/tmp/cesare-invert-paired-{os.getuid()}.lock", "a+")
-    try:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except BlockingIOError:
-        parser.error("another benchmark.py run is active for this user")
-    stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M%S-%fZ")
-    out = (args.output or REPO / "build" / f"paired-{stamp}").resolve()
-    out.mkdir(parents=True, exist_ok=False)
-    for name in ("sources", "objects", "validation", "runs", "logs"):
-        (out / name).mkdir()
-    commands = []
-    results = {
-        "schema_version": 1,
-        "status": "running",
-        "arguments": vars(args) | {"output": str(out)},
-        "variants": list(VARIANTS),
-        "method": {
-            "counter": "PERF_COUNT_HW_CPU_CYCLES", "exclude_kernel": True,
-            "exclude_hypervisor": True, "pinned_counter": True,
-            "multiplexing": "rejected", "units": "user CPU cycles per inversion",
-            "governor_or_frequency_changes": False, "paired_empty_subtraction": True,
-            "rotation": f"function (sample + offset) modulo {len(VARIANTS) + 1}",
-            "warmup_batches_per_function": 20,
-            "main_runs": args.rounds * 2, "link_orders": ["forward", "reverse"],
-            "controls": ["one", "max255"], "control_link_order": "forward",
-            "main_input_words_le": ["0x0123456789abcdef", "0xfedcba9876543210",
-                                    "0x0f1e2d3c4b5a6978", "0x7766554433221100"],
-        },
-        "source_sha256": {}, "tests": [], "runs": [], "controls": [],
-    }
-    original_affinity = set(allowed)
-
-    def save():
-        write_json(out / "commands.json", commands)
-        write_json(out / "results.json", results)
-
-    def command(argv, label, *, required=True):
-        argv = list(map(str, argv))
-        started = time.time()
-        prefix = out / "logs" / f"{len(commands):03d}-{label}"
-        record = {"argv": argv, "cwd": str(out), "started_unix": started,
-                  "stdout": str(prefix.relative_to(out)) + ".stdout.txt",
-                  "stderr": str(prefix.relative_to(out)) + ".stderr.txt"}
-        commands.append(record)
-        write_json(out / "commands.json", commands)
-        proc = None
-        stdout, stderr = "", ""
-        try:
-            proc = subprocess.Popen(argv, cwd=out, text=True, stdout=subprocess.PIPE,
-                                    stderr=subprocess.PIPE, start_new_session=True,
-                                    env=os.environ | {"LC_ALL": "C"})
-            stdout, stderr = proc.communicate(timeout=args.timeout)
-            record["returncode"] = proc.returncode
-        except BaseException as exc:
-            record["error"] = repr(exc)
-            if proc is not None:
-                try:
-                    os.killpg(proc.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
-                stdout, stderr = proc.communicate()
-                record["returncode"] = proc.returncode
-            raise
-        finally:
-            record["elapsed_seconds"] = time.time() - started
-            (out / record["stdout"]).write_text(stdout)
-            (out / record["stderr"]).write_text(stderr)
-            write_json(out / "commands.json", commands)
-        if required and proc.returncode:
-            raise RuntimeError(f"{label} failed ({proc.returncode}); see {prefix}.stderr.txt\n"
-                               + stdout[-2000:] + stderr[-2000:])
-        return stdout, stderr, proc.returncode
-
-    def environment(label):
-        policy = Path(f"/sys/devices/system/cpu/cpu{args.cpu}/cpufreq")
-        data = {
-            "captured_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-            "uname": platform.uname()._asdict(),
-            "model": read_optional("/proc/device-tree/model"),
-            "cpuinfo": read_optional("/proc/cpuinfo"),
-            "perf_event_paranoid": read_optional("/proc/sys/kernel/perf_event_paranoid"),
-            "cpu": args.cpu, "control_cpu": args.control_cpu,
-            "available_affinity": sorted(original_affinity),
-            "frequency": {field: read_optional(policy / field) for field in
-                          ("scaling_governor", "scaling_cur_freq", "scaling_min_freq",
-                           "scaling_max_freq", "cpuinfo_max_freq")},
-            "temperature_millidegrees": read_optional("/sys/class/thermal/thermal_zone0/temp"),
-            "loadavg": read_optional("/proc/loadavg"),
-        }
-        for key, argument in (("throttled", "get_throttled"), ("clock", "measure_clock")):
-            if shutil.which("vcgencmd"):
-                argv = ["vcgencmd", argument] + (["arm"] if key == "clock" else [])
-                stdout, stderr, code = command(argv, f"{label}-{key}", required=False)
-                data[key] = stdout.strip() if code == 0 else {"returncode": code, "stderr": stderr}
-            else:
-                data[key] = {"unavailable": "vcgencmd is not installed"}
-        return data
-
-    def interrupt(signum, _frame):
-        raise RuntimeError(f"interrupted by signal {signum}")
-
-    for signum in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
-        signal.signal(signum, interrupt)
-    try:
-        os.sched_setaffinity(0, {args.control_cpu})
-        results["before"] = environment("before")
-        results["compiler"] = command(["cc", "--version"], "compiler-version")[0]
-        results["objcopy"] = command(["objcopy", "--version"], "objcopy-version")[0]
-        # Honor an unpacked GMP sysroot without changing system packages.
-        # Popen preserves PKG_CONFIG_PATH and PKG_CONFIG_SYSROOT_DIR from the caller.
-        if shutil.which("pkg-config"):
-            gmp_cflags = shlex.split(command(["pkg-config", "--cflags", "gmp"], "gmp-cflags")[0])
-            gmp_libs = shlex.split(command(["pkg-config", "--libs", "gmp"], "gmp-libs")[0])
-        else:
-            if os.environ.get("PKG_CONFIG_SYSROOT_DIR") or os.environ.get("PKG_CONFIG_PATH"):
-                raise RuntimeError("pkg-config is required to use the configured GMP sysroot")
-            gmp_cflags, gmp_libs = [], ["-lgmp"]
-        results["gmp"] = {"cflags": gmp_cflags, "libs": gmp_libs,
-                          "pkg_config_path": os.environ.get("PKG_CONFIG_PATH"),
-                          "pkg_config_sysroot_dir": os.environ.get("PKG_CONFIG_SYSROOT_DIR")}
-        for relative in relative_sources:
-            target = out / "sources" / relative
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(REPO / relative, target)
-            results["source_sha256"][str(relative)] = sha256(target)
-        save()
-        print(f"Native build and GMP validation on CPU {args.cpu}: {out}", flush=True)
-        common = ["-O3", "-g", "-fno-pie", "-Wall", "-Wextra"]
-        objects = out / "objects"
-        source = out / "sources"
-        # Test and benchmark the exact same assembly object before symbol renaming.
-        command(["cc", *common, "-std=c11", *gmp_cflags, "-c", source / "test.c", "-o", objects / "test.o"],
-                "compile-test")
-        benchmark_objects = []
-        for variant in VARIANTS:
-            original = objects / f"{variant}.o"
-            renamed = objects / f"{variant}-bench.o"
-            command(["cc", *common, "-c", source / f"invert25519_{variant}.s", "-o", original],
-                    f"compile-{variant}")
-            binary = out / "validation" / f"test-{variant}"
-            command(["cc", "-no-pie", objects / "test.o", original, *gmp_libs, "-o", binary],
-                    f"link-test-{variant}")
-            stdout, stderr, code = command(["taskset", "-c", args.cpu, binary, args.tests, hex(args.seed)],
-                                           f"test-{variant}")
-            (out / "validation" / f"{variant}.txt").write_text(stdout + stderr)
-            match = re.search(r"PASS: (\d+) inputs, (\d+) assembly calls, including guard-page checks", stdout)
-            if match is None:
-                raise RuntimeError(f"test {variant} did not report a complete PASS")
-            entry = {"variant": variant, "returncode": code, "random_cases": args.tests,
-                     "inputs": int(match[1]), "assembly_calls": int(match[2]),
-                     "binary_sha256": sha256(binary), "seed": hex(args.seed)}
-            results["tests"].append(entry)
-            write_json(out / "validation" / "validation.json", results["tests"])
-            save()
-            print(f"PASS {variant}: {entry['inputs']} inputs, {entry['assembly_calls']} calls", flush=True)
-            command(["objcopy", "--redefine-sym", f"invert25519=bench_{variant}",
-                     "--redefine-sym", f"_invert25519=_bench_{variant}", original, renamed],
-                    f"rename-{variant}")
-            # Symbol renaming must not change executable .text bytes.
-            text_before, text_after = objects / f"{variant}.text", objects / f"{variant}-bench.text"
-            command(["objcopy", "-O", "binary", "--only-section=.text", original, text_before],
-                    f"text-original-{variant}")
-            command(["objcopy", "-O", "binary", "--only-section=.text", renamed, text_after],
-                    f"text-renamed-{variant}")
-            if text_before.read_bytes() != text_after.read_bytes() or text_before.stat().st_size == 0:
-                raise RuntimeError(f"symbol renaming changed .text for {variant}")
-            entry["text_sha256"] = sha256(text_before)
-            benchmark_objects.append(renamed)
-        write_json(out / "validation" / "validation.json", results["tests"])
-        command(["cc", *common, "-std=c11", f"-DBENCH_SAMPLES={args.samples}",
-                 f"-DBENCH_BATCH={args.batch}", "-c", source / "scripts/bench_paired.c",
-                 "-o", objects / "bench.o"], "compile-benchmark")
-        command(["cc", *common, "-c", source / "scripts/bench_empty.s", "-o", objects / "empty.o"],
-                "compile-empty")
-        for order, ordering in (("forward", benchmark_objects), ("reverse", benchmark_objects[::-1])):
-            command(["cc", "-no-pie", objects / "bench.o", objects / "empty.o", *ordering,
-                     "-o", out / f"compare-{order}"], f"link-{order}")
-        results["benchmark_before"] = environment("benchmark-before")
-        save()
-
-        def run_one(round_number, order, input_index):
-            label = f"round-{round_number}-{order}-input-{input_index}"
-            entry = {"round": round_number, "link_order": order,
-                     "input_index": input_index, "before": environment(label + "-before")}
-            stdout, _, _ = command(["taskset", "-c", args.cpu, out / f"compare-{order}", input_index], label)
-            measured = json.loads(stdout)
-            expected_names = set(VARIANTS) | {"empty"}
-            if (len(measured["measurements"]) != len(expected_names) or
-                    {row["name"] for row in measured["measurements"]} != expected_names or
-                    measured["samples"] != args.samples or measured["batch"] != args.batch):
-                raise RuntimeError(f"unexpected benchmark output in {label}")
-            for row in measured["measurements"]:
-                if len(row["raw_batch_cycles"]) != args.samples:
-                    raise RuntimeError(f"incomplete raw cycles in {label}")
-            entry["after"] = environment(label + "-after")
-            entry["measurement_file"] = f"runs/{label}.json"
-            write_json(out / entry["measurement_file"], measured)
-            entry["measurements"] = [
-                {key: value for key, value in row.items() if key != "raw_batch_cycles"}
-                for row in measured["measurements"]]
-            results["controls" if input_index else "runs"].append(entry)
-            save()
-            print(label + ": " + ", ".join(
-                f"{row['name']}={row['net_p50']:.3f}" for row in measured["measurements"]
-                if row["name"] != "empty"), flush=True)
-
-        for round_number in range(1, args.rounds + 1):
-            for order in ("forward", "reverse"):
-                run_one(round_number, order, 0)
-        for input_index in (1, 2):
-            run_one(0, "forward", input_index)
-        grouped = defaultdict(list)
-        for run in results["runs"]:
-            for row in run["measurements"]:
-                grouped[row["name"]].append(row)
-        summary = {"units": "user CPU cycles per inversion", "runs_per_variant": args.rounds * 2,
-                   "aggregation": "median of per-run paired net medians", "results": {}}
-        for name, rows in grouped.items():
-            net = [row["net_p50"] for row in rows]
-            summary["results"][name] = {
-                "net_median": median(net), "net_range": [min(net), max(net)],
-                "raw_median": median(row["raw_p50"] for row in rows),
-                "delta_baseline_median": median(row["delta_baseline_p50"] for row in rows),
-                "per_run_net_medians": net,
-            }
-        summary["ranking"] = sorted(VARIANTS, key=lambda name: summary["results"][name]["net_median"])
-        results["summary"] = summary
-        results["status"] = "complete"
-        write_json(out / "summary.json", summary)
-        print("Ranking (median user cycles per inversion):", flush=True)
-        for rank, name in enumerate(summary["ranking"], 1):
-            print(f"  {rank}. {name}  {summary['results'][name]['net_median']:.3f}", flush=True)
-    except BaseException as exc:
-        results["status"] = "failed"
-        results["error"] = repr(exc)
-        raise
-    finally:
-        try:
-            results["after"] = environment("after")
-        except BaseException as exc:
-            results["after"] = {"error": repr(exc)}
-        os.sched_setaffinity(0, original_affinity)
-        save()
-        hashes = {str(path.relative_to(out)): sha256(path) for path in sorted(out.rglob("*"))
-                  if path.is_file() and path.name not in ("SHA256SUMS", "SHA256SUMS.json")}
-        write_json(out / "SHA256SUMS.json", hashes)
-        (out / "SHA256SUMS").write_text("".join(f"{digest}  {name}\n" for name, digest in hashes.items()))
-        lock.close()
-        print(f"Saved {results['status']} run: {out}", flush=True)
+    args.cpu = os.getenv("CPU") or detect_cpu()
+    if args.cpu not in (("apple-m4", "generic") if MAC else ("cortex-a72", "cortex-a76", "generic")):
+        parser.error("Unknown CPU target. Omit CPU to use automatic selection.")
+    core = os.getenv("CORE")
+    args.cores = ([core] if core else ["P", "E"]) if MAC else ["linux"]
+    if MAC and set(args.cores) - {"P", "E"}:
+        parser.error("Choose CORE=P or CORE=E")
+    pin()
+    BUILD.mkdir(exist_ok=True)
+    dest = BUILD / "benchmark.csv"
+    with tempfile.TemporaryDirectory(dir=BUILD) as work:
+        tmp = Path(work) / "benchmark.csv"
+        with tmp.open("w", buffering=1) as f:
+            report = csv.DictWriter(f, COLUMNS, lineterminator="\n")
+            report.writeheader()
+            for spec, variants in selected(os.getenv("FIELD"), os.getenv("IMPL")):
+                benchmark(args, report, spec, variants)
+        if not args.check_only:
+            tmp.replace(dest)
+            print("Completed", dest.relative_to(ROOT))
 
 
 if __name__ == "__main__":

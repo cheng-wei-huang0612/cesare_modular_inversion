@@ -1,12 +1,28 @@
+// SPDX-License-Identifier: MIT
 
 .text
 .p2align 2
-.global invert25519
-.global _invert25519
+#ifdef __APPLE__
+#define CS_JOIN_(a,b) a##b
+#define CS_JOIN(a,b) CS_JOIN_(a,b)
+#define CS_ENTRY(n) CS_JOIN(_,n)
+#else
+#define CS_ENTRY(n) n
+#endif
+#ifndef INVERT_SYMBOL
+#define INVERT_SYMBOL invert_p25519
+.globl CS_ENTRY(invert25519)
+#ifndef __APPLE__
 .type invert25519, %function
-
-_invert25519:
-invert25519:
+#endif
+CS_ENTRY(invert25519):
+#define CS_LEGACY
+#endif
+.globl CS_ENTRY(INVERT_SYMBOL)
+#ifndef __APPLE__
+.type INVERT_SYMBOL, %function
+#endif
+CS_ENTRY(INVERT_SYMBOL):
         Linvert25519_x24_alt_init_begin:
                                                // Instructions:    212
                                                // Expected cycles: 70
@@ -1471,5 +1487,10 @@ Linvert25519_x24_alt_plain_loop:
 
 
     ret
-
+#ifndef __APPLE__
+.size INVERT_SYMBOL, .-INVERT_SYMBOL
+#ifdef CS_LEGACY
 .size invert25519, .-invert25519
+#endif
+.section .note.GNU-stack,"",%progbits
+#endif
