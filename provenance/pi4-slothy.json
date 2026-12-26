@@ -14,8 +14,6 @@
     "timeout_per_solver_seconds": 300
   },
   "runtime": {
-    "hostname": "colossus0b",
-    "ssh_host": "FCL_colossus",
     "image_id": "sha256:d728af6429aa1297741c59e60614a60e8a4f6184d0fe967224df0ce0b89bbe43",
     "python": "3.11.15 (main, Jun 24 2026, 02:08:08) [GCC 14.2.0]",
     "ortools": "9.7.2996",

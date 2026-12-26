@@ -15,7 +15,7 @@
   "output": "invert25519_f8a6dea8cb0e.s",
   "output_sha256": "f5502485c80d5142cae369c0279481cd45a87c45ca6f7db061d20c14a42bc850",
   "slothy_provenance": "provenance/pi4-slothy.json",
-  "slothy_provenance_sha256": "c0ff926f036ececd6ae7967b859b2df6adfc4176a794d3d626a56a1614b43f89",
+  "slothy_provenance_sha256": "7a362ea76a2ef2b75fb8dd5cfc3aadf0cd196ed5ad21fc5a15b8dfeb8a398456",
   "solver_archive_sha256": "97db9d6eddd213018ad8c6820a527815f60aab8c3dbeacb7d6b4b18112ed1384",
   "source_validation": {
     "pi4_cases": 51098,
@@ -23,5 +23,6 @@
     "reference": "Python modular inverse",
     "out_of_place": true,
     "in_place": true
-  }
+  },
+  "archive": "benchmarks/20260914/pi4.zip"
 }

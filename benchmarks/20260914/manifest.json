@@ -24,11 +24,11 @@
     },
     {
       "path": "pi4/commands.json",
-      "sha256": "dcdb0b1bc9aed7b663bd73abf7ed9289adf92d32309af4600cc432e874fb6383"
+      "sha256": "4186d84dce807be18ee0c3f737c882f09517434c837bf8d802648256669b40b9"
     },
     {
       "path": "pi4/results.json",
-      "sha256": "ceb9fc822249bab0196b82fe103af3e6a21799971c30c500063348fe2c51665f"
+      "sha256": "2e518c0408b7d39a29f3f93e7b2c745604d4f4291dadc4fa3a4a3ccf4575e3f8"
     },
     {
       "path": "pi4/summary.json",
@@ -40,15 +40,15 @@
     },
     {
       "path": "pi4.zip",
-      "sha256": "29fc54980e5c418ce4245ab19abf3edbde21266f42b9921e2e4e8c3525cf6a22"
+      "sha256": "1b6df6316a3d69ef9612e5ba1e9f5948f92cdca59802955ff509de38e0042607"
     },
     {
       "path": "pi5/commands.json",
-      "sha256": "2c5bf758afbc9ff70568cc968a78c672e8529f4885b50fdd1f365fea0911f983"
+      "sha256": "ac17ce8b232ef336522462613199ec745d2be2fbc93f1e3a8d87d0f2575b97e7"
     },
     {
       "path": "pi5/results.json",
-      "sha256": "a75cf1d233bbd8b3c5e0a1c266a7425a73ea0826566ce82321dcc4fa4a55df2b"
+      "sha256": "e364817f730f07b8056b9c51eb040e92b871eafc3c06bc67ed2c22807c8d0eee"
     },
     {
       "path": "pi5/summary.json",
@@ -60,7 +60,11 @@
     },
     {
       "path": "pi5.zip",
-      "sha256": "5d34e4d9ca673e8bcd8aee891ff5b1fc59efdb2c16fa22bde2de0155a5bb1e28"
+      "sha256": "f2917b7dbdcd7b2af4fe616552fc3819e028b38b0532504aed53ee604fe1dd3f"
     }
+  ],
+  "redactions": [
+    "Device identifiers and load averages removed. Temporary paths normalized in public records.",
+    "Source snapshots, binaries, code bytes and raw cycle arrays unchanged."
   ]
 }

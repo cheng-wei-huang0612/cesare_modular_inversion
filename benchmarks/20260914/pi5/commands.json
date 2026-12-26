@@ -4,7 +4,7 @@
       "vcgencmd",
       "get_throttled"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373526.55994,
     "stdout": "logs/000-before-throttled.stdout.txt",
     "stderr": "logs/000-before-throttled.stderr.txt",
@@ -17,7 +17,7 @@
       "measure_clock",
       "arm"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373526.5638795,
     "stdout": "logs/001-before-clock.stdout.txt",
     "stderr": "logs/001-before-clock.stderr.txt",
@@ -29,7 +29,7 @@
       "cc",
       "--version"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373526.577524,
     "stdout": "logs/002-compiler-version.stdout.txt",
     "stderr": "logs/002-compiler-version.stderr.txt",
@@ -41,7 +41,7 @@
       "objcopy",
       "--version"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373526.5803618,
     "stdout": "logs/003-objcopy-version.stdout.txt",
     "stderr": "logs/003-objcopy-version.stderr.txt",
@@ -54,7 +54,7 @@
       "--cflags",
       "gmp"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373526.583397,
     "stdout": "logs/004-gmp-cflags.stdout.txt",
     "stderr": "logs/004-gmp-cflags.stderr.txt",
@@ -67,7 +67,7 @@
       "--libs",
       "gmp"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373526.5862439,
     "stdout": "logs/005-gmp-libs.stdout.txt",
     "stderr": "logs/005-gmp-libs.stderr.txt",
@@ -84,11 +84,11 @@
       "-Wextra",
       "-std=c11",
       "-c",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/sources/test.c",
+      "<workspace>/build/paired-reference/sources/test.c",
       "-o",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/test.o"
+      "<workspace>/build/paired-reference/objects/test.o"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373526.590649,
     "stdout": "logs/006-compile-test.stdout.txt",
     "stderr": "logs/006-compile-test.stderr.txt",
@@ -104,11 +104,11 @@
       "-Wall",
       "-Wextra",
       "-c",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/sources/invert25519_65a210bb6a4c.s",
+      "<workspace>/build/paired-reference/sources/invert25519_65a210bb6a4c.s",
       "-o",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/65a210bb6a4c.o"
+      "<workspace>/build/paired-reference/objects/65a210bb6a4c.o"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373526.8134758,
     "stdout": "logs/007-compile-65a210bb6a4c.stdout.txt",
     "stderr": "logs/007-compile-65a210bb6a4c.stderr.txt",
@@ -119,13 +119,13 @@
     "argv": [
       "cc",
       "-no-pie",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/test.o",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/65a210bb6a4c.o",
+      "<workspace>/build/paired-reference/objects/test.o",
+      "<workspace>/build/paired-reference/objects/65a210bb6a4c.o",
       "-lgmp",
       "-o",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/validation/test-65a210bb6a4c"
+      "<workspace>/build/paired-reference/validation/test-65a210bb6a4c"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373526.8207624,
     "stdout": "logs/008-link-test-65a210bb6a4c.stdout.txt",
     "stderr": "logs/008-link-test-65a210bb6a4c.stderr.txt",
@@ -137,11 +137,11 @@
       "taskset",
       "-c",
       "3",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/validation/test-65a210bb6a4c",
+      "<workspace>/build/paired-reference/validation/test-65a210bb6a4c",
       "1000000",
       "0x25519"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373526.84284,
     "stdout": "logs/009-test-65a210bb6a4c.stdout.txt",
     "stderr": "logs/009-test-65a210bb6a4c.stderr.txt",
@@ -155,10 +155,10 @@
       "invert25519=bench_65a210bb6a4c",
       "--redefine-sym",
       "_invert25519=_bench_65a210bb6a4c",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/65a210bb6a4c.o",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/65a210bb6a4c-bench.o"
+      "<workspace>/build/paired-reference/objects/65a210bb6a4c.o",
+      "<workspace>/build/paired-reference/objects/65a210bb6a4c-bench.o"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373532.4554617,
     "stdout": "logs/010-rename-65a210bb6a4c.stdout.txt",
     "stderr": "logs/010-rename-65a210bb6a4c.stderr.txt",
@@ -171,10 +171,10 @@
       "-O",
       "binary",
       "--only-section=.text",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/65a210bb6a4c.o",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/65a210bb6a4c.text"
+      "<workspace>/build/paired-reference/objects/65a210bb6a4c.o",
+      "<workspace>/build/paired-reference/objects/65a210bb6a4c.text"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373532.4585383,
     "stdout": "logs/011-text-original-65a210bb6a4c.stdout.txt",
     "stderr": "logs/011-text-original-65a210bb6a4c.stderr.txt",
@@ -187,10 +187,10 @@
       "-O",
       "binary",
       "--only-section=.text",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/65a210bb6a4c-bench.o",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/65a210bb6a4c-bench.text"
+      "<workspace>/build/paired-reference/objects/65a210bb6a4c-bench.o",
+      "<workspace>/build/paired-reference/objects/65a210bb6a4c-bench.text"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373532.4612412,
     "stdout": "logs/012-text-renamed-65a210bb6a4c.stdout.txt",
     "stderr": "logs/012-text-renamed-65a210bb6a4c.stderr.txt",
@@ -206,11 +206,11 @@
       "-Wall",
       "-Wextra",
       "-c",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/sources/invert25519_043d7a693cb3.s",
+      "<workspace>/build/paired-reference/sources/invert25519_043d7a693cb3.s",
       "-o",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/043d7a693cb3.o"
+      "<workspace>/build/paired-reference/objects/043d7a693cb3.o"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373532.4640014,
     "stdout": "logs/013-compile-043d7a693cb3.stdout.txt",
     "stderr": "logs/013-compile-043d7a693cb3.stderr.txt",
@@ -221,13 +221,13 @@
     "argv": [
       "cc",
       "-no-pie",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/test.o",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/043d7a693cb3.o",
+      "<workspace>/build/paired-reference/objects/test.o",
+      "<workspace>/build/paired-reference/objects/043d7a693cb3.o",
       "-lgmp",
       "-o",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/validation/test-043d7a693cb3"
+      "<workspace>/build/paired-reference/validation/test-043d7a693cb3"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373532.4712074,
     "stdout": "logs/014-link-test-043d7a693cb3.stdout.txt",
     "stderr": "logs/014-link-test-043d7a693cb3.stderr.txt",
@@ -239,11 +239,11 @@
       "taskset",
       "-c",
       "3",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/validation/test-043d7a693cb3",
+      "<workspace>/build/paired-reference/validation/test-043d7a693cb3",
       "1000000",
       "0x25519"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373532.4928203,
     "stdout": "logs/015-test-043d7a693cb3.stdout.txt",
     "stderr": "logs/015-test-043d7a693cb3.stderr.txt",
@@ -257,10 +257,10 @@
       "invert25519=bench_043d7a693cb3",
       "--redefine-sym",
       "_invert25519=_bench_043d7a693cb3",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/043d7a693cb3.o",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/043d7a693cb3-bench.o"
+      "<workspace>/build/paired-reference/objects/043d7a693cb3.o",
+      "<workspace>/build/paired-reference/objects/043d7a693cb3-bench.o"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373537.8450058,
     "stdout": "logs/016-rename-043d7a693cb3.stdout.txt",
     "stderr": "logs/016-rename-043d7a693cb3.stderr.txt",
@@ -273,10 +273,10 @@
       "-O",
       "binary",
       "--only-section=.text",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/043d7a693cb3.o",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/043d7a693cb3.text"
+      "<workspace>/build/paired-reference/objects/043d7a693cb3.o",
+      "<workspace>/build/paired-reference/objects/043d7a693cb3.text"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373537.8481905,
     "stdout": "logs/017-text-original-043d7a693cb3.stdout.txt",
     "stderr": "logs/017-text-original-043d7a693cb3.stderr.txt",
@@ -289,10 +289,10 @@
       "-O",
       "binary",
       "--only-section=.text",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/043d7a693cb3-bench.o",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/043d7a693cb3-bench.text"
+      "<workspace>/build/paired-reference/objects/043d7a693cb3-bench.o",
+      "<workspace>/build/paired-reference/objects/043d7a693cb3-bench.text"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373537.8510427,
     "stdout": "logs/018-text-renamed-043d7a693cb3.stdout.txt",
     "stderr": "logs/018-text-renamed-043d7a693cb3.stderr.txt",
@@ -308,11 +308,11 @@
       "-Wall",
       "-Wextra",
       "-c",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/sources/invert25519_f8a6dea8cb0e.s",
+      "<workspace>/build/paired-reference/sources/invert25519_f8a6dea8cb0e.s",
       "-o",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/f8a6dea8cb0e.o"
+      "<workspace>/build/paired-reference/objects/f8a6dea8cb0e.o"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373537.85396,
     "stdout": "logs/019-compile-f8a6dea8cb0e.stdout.txt",
     "stderr": "logs/019-compile-f8a6dea8cb0e.stderr.txt",
@@ -323,13 +323,13 @@
     "argv": [
       "cc",
       "-no-pie",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/test.o",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/f8a6dea8cb0e.o",
+      "<workspace>/build/paired-reference/objects/test.o",
+      "<workspace>/build/paired-reference/objects/f8a6dea8cb0e.o",
       "-lgmp",
       "-o",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/validation/test-f8a6dea8cb0e"
+      "<workspace>/build/paired-reference/validation/test-f8a6dea8cb0e"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373537.861206,
     "stdout": "logs/020-link-test-f8a6dea8cb0e.stdout.txt",
     "stderr": "logs/020-link-test-f8a6dea8cb0e.stderr.txt",
@@ -341,11 +341,11 @@
       "taskset",
       "-c",
       "3",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/validation/test-f8a6dea8cb0e",
+      "<workspace>/build/paired-reference/validation/test-f8a6dea8cb0e",
       "1000000",
       "0x25519"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373537.883661,
     "stdout": "logs/021-test-f8a6dea8cb0e.stdout.txt",
     "stderr": "logs/021-test-f8a6dea8cb0e.stderr.txt",
@@ -359,10 +359,10 @@
       "invert25519=bench_f8a6dea8cb0e",
       "--redefine-sym",
       "_invert25519=_bench_f8a6dea8cb0e",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/f8a6dea8cb0e.o",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/f8a6dea8cb0e-bench.o"
+      "<workspace>/build/paired-reference/objects/f8a6dea8cb0e.o",
+      "<workspace>/build/paired-reference/objects/f8a6dea8cb0e-bench.o"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373543.2693615,
     "stdout": "logs/022-rename-f8a6dea8cb0e.stdout.txt",
     "stderr": "logs/022-rename-f8a6dea8cb0e.stderr.txt",
@@ -375,10 +375,10 @@
       "-O",
       "binary",
       "--only-section=.text",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/f8a6dea8cb0e.o",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/f8a6dea8cb0e.text"
+      "<workspace>/build/paired-reference/objects/f8a6dea8cb0e.o",
+      "<workspace>/build/paired-reference/objects/f8a6dea8cb0e.text"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373543.2725234,
     "stdout": "logs/023-text-original-f8a6dea8cb0e.stdout.txt",
     "stderr": "logs/023-text-original-f8a6dea8cb0e.stderr.txt",
@@ -391,10 +391,10 @@
       "-O",
       "binary",
       "--only-section=.text",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/f8a6dea8cb0e-bench.o",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/f8a6dea8cb0e-bench.text"
+      "<workspace>/build/paired-reference/objects/f8a6dea8cb0e-bench.o",
+      "<workspace>/build/paired-reference/objects/f8a6dea8cb0e-bench.text"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373543.2754471,
     "stdout": "logs/024-text-renamed-f8a6dea8cb0e.stdout.txt",
     "stderr": "logs/024-text-renamed-f8a6dea8cb0e.stderr.txt",
@@ -413,11 +413,11 @@
       "-DBENCH_SAMPLES=501",
       "-DBENCH_BATCH=1000",
       "-c",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/sources/scripts/bench_paired.c",
+      "<workspace>/build/paired-reference/sources/scripts/bench_paired.c",
       "-o",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/bench.o"
+      "<workspace>/build/paired-reference/objects/bench.o"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373543.278395,
     "stdout": "logs/025-compile-benchmark.stdout.txt",
     "stderr": "logs/025-compile-benchmark.stderr.txt",
@@ -433,11 +433,11 @@
       "-Wall",
       "-Wextra",
       "-c",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/sources/scripts/bench_empty.s",
+      "<workspace>/build/paired-reference/sources/scripts/bench_empty.s",
       "-o",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/empty.o"
+      "<workspace>/build/paired-reference/objects/empty.o"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373543.3998983,
     "stdout": "logs/026-compile-empty.stdout.txt",
     "stderr": "logs/026-compile-empty.stderr.txt",
@@ -448,15 +448,15 @@
     "argv": [
       "cc",
       "-no-pie",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/bench.o",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/empty.o",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/65a210bb6a4c-bench.o",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/043d7a693cb3-bench.o",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/f8a6dea8cb0e-bench.o",
+      "<workspace>/build/paired-reference/objects/bench.o",
+      "<workspace>/build/paired-reference/objects/empty.o",
+      "<workspace>/build/paired-reference/objects/65a210bb6a4c-bench.o",
+      "<workspace>/build/paired-reference/objects/043d7a693cb3-bench.o",
+      "<workspace>/build/paired-reference/objects/f8a6dea8cb0e-bench.o",
       "-o",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/compare-forward"
+      "<workspace>/build/paired-reference/compare-forward"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373543.405115,
     "stdout": "logs/027-link-forward.stdout.txt",
     "stderr": "logs/027-link-forward.stderr.txt",
@@ -467,15 +467,15 @@
     "argv": [
       "cc",
       "-no-pie",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/bench.o",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/empty.o",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/f8a6dea8cb0e-bench.o",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/043d7a693cb3-bench.o",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/objects/65a210bb6a4c-bench.o",
+      "<workspace>/build/paired-reference/objects/bench.o",
+      "<workspace>/build/paired-reference/objects/empty.o",
+      "<workspace>/build/paired-reference/objects/f8a6dea8cb0e-bench.o",
+      "<workspace>/build/paired-reference/objects/043d7a693cb3-bench.o",
+      "<workspace>/build/paired-reference/objects/65a210bb6a4c-bench.o",
       "-o",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/compare-reverse"
+      "<workspace>/build/paired-reference/compare-reverse"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373543.4258459,
     "stdout": "logs/028-link-reverse.stdout.txt",
     "stderr": "logs/028-link-reverse.stderr.txt",
@@ -487,7 +487,7 @@
       "vcgencmd",
       "get_throttled"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373543.4477844,
     "stdout": "logs/029-benchmark-before-throttled.stdout.txt",
     "stderr": "logs/029-benchmark-before-throttled.stderr.txt",
@@ -500,7 +500,7 @@
       "measure_clock",
       "arm"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373543.4512484,
     "stdout": "logs/030-benchmark-before-clock.stdout.txt",
     "stderr": "logs/030-benchmark-before-clock.stderr.txt",
@@ -512,7 +512,7 @@
       "vcgencmd",
       "get_throttled"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373543.4652748,
     "stdout": "logs/031-round-1-forward-input-0-before-throttled.stdout.txt",
     "stderr": "logs/031-round-1-forward-input-0-before-throttled.stderr.txt",
@@ -525,7 +525,7 @@
       "measure_clock",
       "arm"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373543.468547,
     "stdout": "logs/032-round-1-forward-input-0-before-clock.stdout.txt",
     "stderr": "logs/032-round-1-forward-input-0-before-clock.stderr.txt",
@@ -537,10 +537,10 @@
       "taskset",
       "-c",
       "3",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/compare-forward",
+      "<workspace>/build/paired-reference/compare-forward",
       "0"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373543.4817855,
     "stdout": "logs/033-round-1-forward-input-0.stdout.txt",
     "stderr": "logs/033-round-1-forward-input-0.stderr.txt",
@@ -552,7 +552,7 @@
       "vcgencmd",
       "get_throttled"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373545.7219515,
     "stdout": "logs/034-round-1-forward-input-0-after-throttled.stdout.txt",
     "stderr": "logs/034-round-1-forward-input-0-after-throttled.stderr.txt",
@@ -565,7 +565,7 @@
       "measure_clock",
       "arm"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373545.7255058,
     "stdout": "logs/035-round-1-forward-input-0-after-clock.stdout.txt",
     "stderr": "logs/035-round-1-forward-input-0-after-clock.stderr.txt",
@@ -577,7 +577,7 @@
       "vcgencmd",
       "get_throttled"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373545.7401154,
     "stdout": "logs/036-round-1-reverse-input-0-before-throttled.stdout.txt",
     "stderr": "logs/036-round-1-reverse-input-0-before-throttled.stderr.txt",
@@ -590,7 +590,7 @@
       "measure_clock",
       "arm"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373545.7435145,
     "stdout": "logs/037-round-1-reverse-input-0-before-clock.stdout.txt",
     "stderr": "logs/037-round-1-reverse-input-0-before-clock.stderr.txt",
@@ -602,10 +602,10 @@
       "taskset",
       "-c",
       "3",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/compare-reverse",
+      "<workspace>/build/paired-reference/compare-reverse",
       "0"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373545.756856,
     "stdout": "logs/038-round-1-reverse-input-0.stdout.txt",
     "stderr": "logs/038-round-1-reverse-input-0.stderr.txt",
@@ -617,7 +617,7 @@
       "vcgencmd",
       "get_throttled"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373547.980736,
     "stdout": "logs/039-round-1-reverse-input-0-after-throttled.stdout.txt",
     "stderr": "logs/039-round-1-reverse-input-0-after-throttled.stderr.txt",
@@ -630,7 +630,7 @@
       "measure_clock",
       "arm"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373547.9843476,
     "stdout": "logs/040-round-1-reverse-input-0-after-clock.stdout.txt",
     "stderr": "logs/040-round-1-reverse-input-0-after-clock.stderr.txt",
@@ -642,7 +642,7 @@
       "vcgencmd",
       "get_throttled"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373547.9991,
     "stdout": "logs/041-round-2-forward-input-0-before-throttled.stdout.txt",
     "stderr": "logs/041-round-2-forward-input-0-before-throttled.stderr.txt",
@@ -655,7 +655,7 @@
       "measure_clock",
       "arm"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373548.002743,
     "stdout": "logs/042-round-2-forward-input-0-before-clock.stdout.txt",
     "stderr": "logs/042-round-2-forward-input-0-before-clock.stderr.txt",
@@ -667,10 +667,10 @@
       "taskset",
       "-c",
       "3",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/compare-forward",
+      "<workspace>/build/paired-reference/compare-forward",
       "0"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373548.0162032,
     "stdout": "logs/043-round-2-forward-input-0.stdout.txt",
     "stderr": "logs/043-round-2-forward-input-0.stderr.txt",
@@ -682,7 +682,7 @@
       "vcgencmd",
       "get_throttled"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373550.2395787,
     "stdout": "logs/044-round-2-forward-input-0-after-throttled.stdout.txt",
     "stderr": "logs/044-round-2-forward-input-0-after-throttled.stderr.txt",
@@ -695,7 +695,7 @@
       "measure_clock",
       "arm"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373550.243241,
     "stdout": "logs/045-round-2-forward-input-0-after-clock.stdout.txt",
     "stderr": "logs/045-round-2-forward-input-0-after-clock.stderr.txt",
@@ -707,7 +707,7 @@
       "vcgencmd",
       "get_throttled"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373550.258051,
     "stdout": "logs/046-round-2-reverse-input-0-before-throttled.stdout.txt",
     "stderr": "logs/046-round-2-reverse-input-0-before-throttled.stderr.txt",
@@ -720,7 +720,7 @@
       "measure_clock",
       "arm"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373550.2615345,
     "stdout": "logs/047-round-2-reverse-input-0-before-clock.stdout.txt",
     "stderr": "logs/047-round-2-reverse-input-0-before-clock.stderr.txt",
@@ -732,10 +732,10 @@
       "taskset",
       "-c",
       "3",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/compare-reverse",
+      "<workspace>/build/paired-reference/compare-reverse",
       "0"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373550.274951,
     "stdout": "logs/048-round-2-reverse-input-0.stdout.txt",
     "stderr": "logs/048-round-2-reverse-input-0.stderr.txt",
@@ -747,7 +747,7 @@
       "vcgencmd",
       "get_throttled"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373552.4986417,
     "stdout": "logs/049-round-2-reverse-input-0-after-throttled.stdout.txt",
     "stderr": "logs/049-round-2-reverse-input-0-after-throttled.stderr.txt",
@@ -760,7 +760,7 @@
       "measure_clock",
       "arm"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373552.5023255,
     "stdout": "logs/050-round-2-reverse-input-0-after-clock.stdout.txt",
     "stderr": "logs/050-round-2-reverse-input-0-after-clock.stderr.txt",
@@ -772,7 +772,7 @@
       "vcgencmd",
       "get_throttled"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373552.5172563,
     "stdout": "logs/051-round-3-forward-input-0-before-throttled.stdout.txt",
     "stderr": "logs/051-round-3-forward-input-0-before-throttled.stderr.txt",
@@ -785,7 +785,7 @@
       "measure_clock",
       "arm"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373552.5207846,
     "stdout": "logs/052-round-3-forward-input-0-before-clock.stdout.txt",
     "stderr": "logs/052-round-3-forward-input-0-before-clock.stderr.txt",
@@ -797,10 +797,10 @@
       "taskset",
       "-c",
       "3",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/compare-forward",
+      "<workspace>/build/paired-reference/compare-forward",
       "0"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373552.5342484,
     "stdout": "logs/053-round-3-forward-input-0.stdout.txt",
     "stderr": "logs/053-round-3-forward-input-0.stderr.txt",
@@ -812,7 +812,7 @@
       "vcgencmd",
       "get_throttled"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373554.7586105,
     "stdout": "logs/054-round-3-forward-input-0-after-throttled.stdout.txt",
     "stderr": "logs/054-round-3-forward-input-0-after-throttled.stderr.txt",
@@ -825,7 +825,7 @@
       "measure_clock",
       "arm"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373554.7623138,
     "stdout": "logs/055-round-3-forward-input-0-after-clock.stdout.txt",
     "stderr": "logs/055-round-3-forward-input-0-after-clock.stderr.txt",
@@ -837,7 +837,7 @@
       "vcgencmd",
       "get_throttled"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373554.7773697,
     "stdout": "logs/056-round-3-reverse-input-0-before-throttled.stdout.txt",
     "stderr": "logs/056-round-3-reverse-input-0-before-throttled.stderr.txt",
@@ -850,7 +850,7 @@
       "measure_clock",
       "arm"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373554.7810643,
     "stdout": "logs/057-round-3-reverse-input-0-before-clock.stdout.txt",
     "stderr": "logs/057-round-3-reverse-input-0-before-clock.stderr.txt",
@@ -862,10 +862,10 @@
       "taskset",
       "-c",
       "3",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/compare-reverse",
+      "<workspace>/build/paired-reference/compare-reverse",
       "0"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373554.7946262,
     "stdout": "logs/058-round-3-reverse-input-0.stdout.txt",
     "stderr": "logs/058-round-3-reverse-input-0.stderr.txt",
@@ -877,7 +877,7 @@
       "vcgencmd",
       "get_throttled"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373557.0187292,
     "stdout": "logs/059-round-3-reverse-input-0-after-throttled.stdout.txt",
     "stderr": "logs/059-round-3-reverse-input-0-after-throttled.stderr.txt",
@@ -890,7 +890,7 @@
       "measure_clock",
       "arm"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373557.0228057,
     "stdout": "logs/060-round-3-reverse-input-0-after-clock.stdout.txt",
     "stderr": "logs/060-round-3-reverse-input-0-after-clock.stderr.txt",
@@ -902,7 +902,7 @@
       "vcgencmd",
       "get_throttled"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373557.0381937,
     "stdout": "logs/061-round-0-forward-input-1-before-throttled.stdout.txt",
     "stderr": "logs/061-round-0-forward-input-1-before-throttled.stderr.txt",
@@ -915,7 +915,7 @@
       "measure_clock",
       "arm"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373557.0418556,
     "stdout": "logs/062-round-0-forward-input-1-before-clock.stdout.txt",
     "stderr": "logs/062-round-0-forward-input-1-before-clock.stderr.txt",
@@ -927,10 +927,10 @@
       "taskset",
       "-c",
       "3",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/compare-forward",
+      "<workspace>/build/paired-reference/compare-forward",
       "1"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373557.055422,
     "stdout": "logs/063-round-0-forward-input-1.stdout.txt",
     "stderr": "logs/063-round-0-forward-input-1.stderr.txt",
@@ -942,7 +942,7 @@
       "vcgencmd",
       "get_throttled"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373559.2786887,
     "stdout": "logs/064-round-0-forward-input-1-after-throttled.stdout.txt",
     "stderr": "logs/064-round-0-forward-input-1-after-throttled.stderr.txt",
@@ -955,7 +955,7 @@
       "measure_clock",
       "arm"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373559.2826087,
     "stdout": "logs/065-round-0-forward-input-1-after-clock.stdout.txt",
     "stderr": "logs/065-round-0-forward-input-1-after-clock.stderr.txt",
@@ -967,7 +967,7 @@
       "vcgencmd",
       "get_throttled"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373559.2978878,
     "stdout": "logs/066-round-0-forward-input-2-before-throttled.stdout.txt",
     "stderr": "logs/066-round-0-forward-input-2-before-throttled.stderr.txt",
@@ -980,7 +980,7 @@
       "measure_clock",
       "arm"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373559.3016186,
     "stdout": "logs/067-round-0-forward-input-2-before-clock.stdout.txt",
     "stderr": "logs/067-round-0-forward-input-2-before-clock.stderr.txt",
@@ -992,10 +992,10 @@
       "taskset",
       "-c",
       "3",
-      "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference/compare-forward",
+      "<workspace>/build/paired-reference/compare-forward",
       "2"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373559.3152902,
     "stdout": "logs/068-round-0-forward-input-2.stdout.txt",
     "stderr": "logs/068-round-0-forward-input-2.stderr.txt",
@@ -1007,7 +1007,7 @@
       "vcgencmd",
       "get_throttled"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373561.5405166,
     "stdout": "logs/069-round-0-forward-input-2-after-throttled.stdout.txt",
     "stderr": "logs/069-round-0-forward-input-2-after-throttled.stderr.txt",
@@ -1020,7 +1020,7 @@
       "measure_clock",
       "arm"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373561.544461,
     "stdout": "logs/070-round-0-forward-input-2-after-clock.stdout.txt",
     "stderr": "logs/070-round-0-forward-input-2-after-clock.stderr.txt",
@@ -1032,7 +1032,7 @@
       "vcgencmd",
       "get_throttled"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373561.5601022,
     "stdout": "logs/071-after-throttled.stdout.txt",
     "stderr": "logs/071-after-throttled.stderr.txt",
@@ -1045,7 +1045,7 @@
       "measure_clock",
       "arm"
     ],
-    "cwd": "/tmp/cesare-invert-publish-20260914-v1/build/paired-reference",
+    "cwd": "<workspace>/build/paired-reference",
     "started_unix": 1789373561.5638864,
     "stdout": "logs/072-after-clock.stdout.txt",
     "stderr": "logs/072-after-clock.stderr.txt",
