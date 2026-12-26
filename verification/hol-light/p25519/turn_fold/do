@@ -1,0 +1,26 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+image=${HOL_IMAGE:-sha256:b8f6e387063390cbdb5a9b23779bc0aadf9e8f3a1d76be49c4264b0670b4c6fc}
+mode=${1:-replay}
+if [ "$#" -gt 1 ]; then
+    echo "Expected one target" >&2
+    exit 2
+fi
+case "$mode" in
+    check|machine|arithmetic|control|blocks|scalar|loop|functional|safety|replay|repl) ;;
+    *) echo "Usage: ./do [check|machine|arithmetic|control|blocks|scalar|loop|functional|safety|replay|repl]" >&2
+       exit 2 ;;
+esac
+if ! docker image inspect "$image" >/dev/null 2>&1; then
+    echo "Docker cannot access the selected replay image ($image)" >&2
+    exit 1
+fi
+set -- --rm --pull=never --network none \
+    --mount "type=bind,src=$PWD,dst=/work,readonly" \
+    -w /home/opam/hol-light -e HOLLIGHT_LOAD_PATH=/work -e LINE_EDITOR=env
+case "$mode" in
+    repl) exec docker run "$@" -it "$image" ./hol.sh ;;
+    check) exec docker run "$@" "$image" python3 -B /work/tools/check_target.py ;;
+    *) exec docker run "$@" "$image" python3 -B /work/tools/replay.py "$mode" ;;
+esac
