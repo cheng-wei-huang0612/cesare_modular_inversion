@@ -10,6 +10,27 @@ and link the object directly. The assembly has no runtime dependencies.
 | [p384](fields/p384.json) | 2³⁸⁴ − 2¹²⁸ − 2⁹⁶ + 2³² − 1 | 6 × 64 bits | `invert_p384` | 1 |
 | [p521](fields/p521.json) | 2⁵²¹ − 1 | 9 × 64 bits | `invert_p521` | 1 |
 
+## Measurements on 2026-12-27
+
+Net PMU cycles per inversion using one fixed, nonzero input. Each number
+is the median of six paired run medians. Lower is better. The Cortex-A72
+board is a Raspberry Pi 400. The Cortex-A76 board is a Raspberry Pi 5.
+
+| Field | Local implementation | Pi 400 | Pi 5 | M4 P | M4 E |
+| --- | --- | ---: | ---: | ---: | ---: |
+| p25519 | default_alt `65a210bb6a4c` | 4,546.51 | 3,584.23 | 3,414.60 | 3,626.42 |
+| p25519 | x24_ff `043d7a693cb3` | 3,998.03 | 3,272.69 | 2,729.90 | 3,055.49 |
+| p25519 | x24_a72 `f8a6dea8cb0e` | 3,917.55 | 3,307.67 | 2,712.55 | 3,033.97 |
+| p25519 | turn_fold `d3cf4f1d5bee` | 4,267.62 | 2,671.62 | 2,358.37 | 2,613.56 |
+| p25519 | fvgs_innerloop `176fb6f46201` | **3,358.26** | **2,532.35** | **2,058.12** | **2,479.21** |
+| p384 | x30 `b540194bbd52` | **5,213.78** | **3,810.73** | **3,134.56** | **3,744.88** |
+| p521 | x30 `1676c08cbb0a` | **8,050.18** | **5,141.36** | **4,264.78** | **5,043.82** |
+
+The [comparison tables](results/2026-12-27/README.md) include the
+external entries, stream and dependent workloads, and controls. See
+[the measurement notes](results/README.md) for the assembly-only
+cross-check, variability and validation status.
+
 ## Use one implementation
 
 ```sh
