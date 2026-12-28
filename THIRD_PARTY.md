@@ -10,7 +10,9 @@ The external projects retain their respective licenses and notices.
   The s2n-bignum notice appears below.
 - The [benchmark dependency manifest](bench/dependencies.json) gives
   exact upstream revisions and locations for the s2n divsteps fork,
-  lib25519, blst, libsodium, CRRL and wolfSSL. Their source checkouts and
+  lib25519, blst, libsodium, CRRL, wolfSSL and
+  [FastP from note 000002](https://github.com/anthropics/crypto-notes/tree/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000002-fast-p521-p384).
+  Their downloaded source files and
   linked comparison binaries are local build products. The adapters in
   this repository provide a common interface. Consult each pinned
   project's notices before redistributing a combined build.

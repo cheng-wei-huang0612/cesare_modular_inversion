@@ -77,5 +77,29 @@
       "wolfssl/wolfcrypt/settings.h": "e252d9347742bff994812da934e7de5141a5ec21842b42b7a69a2f045a315549",
       "wolfssl/wolfcrypt/visibility.h": "7600b3faf7c71d9320eaef70bc4fc287238106cc816830d5b1acaaebf01a268a"
     }
+  },
+  "fastp": {
+    "url": "https://github.com/anthropics/crypto-notes.git",
+    "revision": "a9d52cd52f439085d5bcb306a8c318cd258878e9",
+    "fields": [
+      "p384",
+      "p521"
+    ],
+    "files": {
+      "notes/000002-fast-p521-p384/code/parts/machine_aarch64.1": "31f56ba66934bea5f19b638adba8bb4782714befd9b54f2eddd2546f71e805fc",
+      "notes/000002-fast-p521-p384/code/parts/machine_aarch64.2": "7c9cfab97bc7a0f27bd775516d1fbd3dd40d7fa276cdfd30349f627705e9b869",
+      "notes/000002-fast-p521-p384/code/small/asm/abi.h": "02069a2032292b69e7559a210e867b72f40b1abedabe6f70c8dae9b5f41a2bc7",
+      "notes/000002-fast-p521-p384/code/small/asm/elf.inc": "0a4dbb2d30483e9441ceccccacf01e501be7d99eea590fec5fb67a81aec2540f",
+      "notes/000002-fast-p521-p384/code/small/asm/macho.inc": "22f4c569fa68ad874ba08b3b6f8c04fdb3271a35c72abecce6d02fd48cf86a02",
+      "notes/000002-fast-p521-p384/code/small/c/cpu.c": "7ef8e7e0056aca8376cbf06ebfed51d0f8cdb2ee497fd760ba16075f190c0fb1",
+      "notes/000002-fast-p521-p384/code/small/c/fastp.h": "995666707e9a5a002949d63859d12b30b636be87a68d37b13f5381358684dc8b",
+      "notes/000002-fast-p521-p384/code/small/c/machine.h": "4e07b5ff6f2b188f3ec903bc183b201c2adc83f45e1da1f5432ab3b75c3e15b4",
+      "notes/000002-fast-p521-p384/code/small/c/modulus.c": "337f8403962fc4a760683323fcd93caa4c5fb9b255e63f03b0dfb93727b5991d",
+      "notes/000002-fast-p521-p384/code/small/rust/src/modulus.rs": "ee4ac21187a33aea4e28268b78c6f64067ce5c3d1906214a8a88b7f8c1775793",
+      "notes/000002-fast-p521-p384/code/small/rust/src/other.rs": "654349e263cbaa955c07b97995c437b684387b885c61b1a3ee5c2b3eb3ddb6a0",
+      "notes/000002-fast-p521-p384/go/invert_arm64.go": "0af482758573a0a23b3e7b126ba3be3aa6315c7bddfcf5cc512407684ae380be",
+      "notes/000002-fast-p521-p384/go/invert_arm64.s": "b0a27cf86deebaf10b3a2987d0fe491972ba79eab525e3fbd3516d59e653fbe7",
+      "notes/000002-fast-p521-p384/go/modulus.go": "4f946014208a9eff8904f6c9e5706d29f2821e0433fb9e46fec4cb2a1b0003b9"
+    }
   }
 }

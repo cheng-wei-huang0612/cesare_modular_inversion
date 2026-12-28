@@ -9,7 +9,7 @@ from pathlib import Path
 from statistics import median
 
 from benchmark import COLUMNS, cases
-from dependencies import DEPS
+from dependencies import DEPS, SOURCES
 from fields import BUILD, ROOT, load_fields, sha
 
 LABELS = {("cortex-a72", "linux"): "Cortex-A72", ("cortex-a76", "linux"): "Cortex-A76",
@@ -17,13 +17,14 @@ LABELS = {("cortex-a72", "linux"): "Cortex-A72", ("cortex-a76", "linux"): "Corte
 PRIMARY = ("fixed", "stream", "chain")
 CONTROLS = ("one", "p-minus-one", "width-max")
 GMP = ("mpn_sec_invert", "mpz_invert")
+LEGACY_COLUMNS = [k for k in COLUMNS if k != "go"]
 SUMMARY = ("cpu core field implementation workload profile layout runs median min max "
            "spread_percent median_p10 median_p90").split()
 
 
 def required(spec):
     return ({v["id"] for v in spec["implementations"]} | set(GMP) |
-            {k for k, d in DEPS.items() if spec["field"] in d["fields"]})
+            {k for k, src in SOURCES.items() if spec["field"] in DEPS[src]["fields"]})
 
 
 def require(ok, reason):
@@ -35,7 +36,7 @@ def validate(row, specs):
     field, name = row["field"], row["implementation"]
     require(field in specs and row["status"] in {"ok", "skip"}, "Unknown field or status")
     if row["status"] == "skip":
-        require(name == "gmp" or name in DEPS, "Unknown skipped dependency")
+        require(name == "gmp" or name in DEPS or name in SOURCES, "Unknown skipped dependency")
         return
     require(name in required(specs[field]), "Unknown implementation")
     require((row["cpu"], row["core"]) in LABELS or
@@ -47,11 +48,11 @@ def validate(row, specs):
             (("5", "51", "100") if quick else ("20", "501", "1000")), "Wrong measurement budget")
     require(row["workload"] in (("fixed",) if quick else PRIMARY+CONTROLS), "Unknown workload")
     require(re.fullmatch("[a-f0-9]{64}", row["vectors"]), "Missing vector digest")
-    for key in ("compiler", "rust", "gmp"):
+    for key in ("compiler", "rust", "gmp", "go"):
         require(re.fullmatch(r"(?:-|unknown|[0-9]{1,4}(?:\.[0-9]{1,4}){1,2})", row[key]),
                 "Unexpected version field")
-    if name in DEPS:
-        expected = DEPS[name]["revision"]
+    if name in SOURCES:
+        expected = DEPS[SOURCES[name]]["revision"]
     elif name in GMP:
         expected = row["gmp"]
     else:
@@ -80,9 +81,10 @@ def read_runs(files, complete=False):
     for file in files:
         with file.open(newline="") as fp:
             reader = csv.DictReader(fp)
-            require(reader.fieldnames == COLUMNS, "Unexpected CSV columns")
+            require(reader.fieldnames in (COLUMNS, LEGACY_COLUMNS), "Unexpected CSV columns")
             for r in reader:
                 require(None not in r and None not in r.values(), "Malformed row")
+                r.setdefault("go", "-")
                 validate(r, specs)
                 f, name = r["field"], r["implementation"]
                 if r["status"] == "skip":
@@ -90,7 +92,7 @@ def read_runs(files, complete=False):
                     continue
                 host = (r["cpu"], r["core"])
                 profiles.add((r["profile"], r["layout"]))
-                versions[host].add((r["compiler"], r["rust"], r["gmp"]))
+                versions[host].add((r["compiler"], r["rust"], r["gmp"], r["go"]))
                 vectors[f].add(r["vectors"])
                 entries[host, f].add(name)
                 key = (host, f, name)
@@ -102,7 +104,7 @@ def read_runs(files, complete=False):
     require(all(len(s) == 1 for s in [*versions.values(), *vectors.values()]),
             "Toolchain or vector mismatch")
     protocol = next(iter(profiles))
-    own = not skipped and not any(r["implementation"] in (*DEPS, *GMP) for r in rows)
+    own = not skipped and not any(r["implementation"] in (*SOURCES, *GMP) for r in rows)
     require(all(group == expected_runs(*protocol, own) for group in groups.values()),
             "Missing rounds, orders or workloads")
     if complete:
@@ -113,7 +115,7 @@ def read_runs(files, complete=False):
                         else required(specs[field]))
             require(entries[host, field] == expected, "Missing target or implementation")
         require(set(versions) == set(LABELS), "Unexpected public target")
-        require(all(all(v not in ("unknown", "-") for v in next(iter(s))[:1 if own else 3])
+        require(all(all(v not in ("unknown", "-") for v in next(iter(s))[:1 if own else 4])
                     for s in versions.values()),
                 "Missing toolchain versions")
         with tempfile.TemporaryDirectory() as tmp:
@@ -198,7 +200,7 @@ def markdown(summary, skipped):
                 continue
             hosts = sorted({k[:2] for k in data},
                            key=lambda h: (list(LABELS).index(h) if h in LABELS else 99, h))
-            names = [k for k in [*local, *DEPS, *GMP] if any(key[2] == k for key in data)]
+            names = [k for k in [*local, *SOURCES, *GMP] if any(key[2] == k for key in data)]
             best = {h: min((data[(*h, k)] for k in local if (*h, k) in data), default=None)
                     for h in hosts}
             top = " | ".join(LABELS.get(h, "Generic "+h[1]) for h in hosts)

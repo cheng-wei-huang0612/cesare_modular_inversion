@@ -22,6 +22,18 @@ static const struct { const char *name; inverse *fn; } entries[] = {
 void init_gmp(void);
 void finish_gmp(void);
 #endif
+#ifdef WITH_FASTP
+void init_fastp(void);
+#endif
+#ifdef WITH_FASTP_GO
+extern inverse bench_fastp_go, bench_fastp_go_arm64;
+void fastp_go_batch(uint64_t *, const uint64_t *, int, int, int, int);
+
+static int go_entry(inverse *fn)
+{
+    return fn == bench_fastp_go || fn == bench_fastp_go_arm64;
+}
+#endif
 enum { N = sizeof entries / sizeof *entries, EMPTY = N-1 };
 static field stream[BATCH] __attribute__((aligned(32)));
 static field start_value, output;
@@ -57,6 +69,24 @@ static void vectors(const char *path, const char *mode)
         }
         if (count == 0) memcpy(start_value,v.x,sizeof v.x);
         if (count >= 3 && count < 3+BATCH) memcpy(stream[count-3],v.x,sizeof v.x);
+#ifdef WITH_FASTP_GO
+        /* The timed Go loop crosses the language boundary once per batch.
+         * Check its fixed, streaming and chained paths as well as scalar calls. */
+        if (count == 4 && !strcmp(mode, "check")) {
+            for (int f = 0; f < EMPTY; f++) {
+                if (!go_entry(entries[f].fn)) continue;
+                int arm = entries[f].fn == bench_fastp_go_arm64;
+                fastp_go_batch(output, stream[0], 2, 0, 1, arm);
+                if (memcmp(output, v.y, sizeof output)) abort();
+                fastp_go_batch(output, v.x, 2, 0, 0, arm);
+                if (memcmp(output, v.y, sizeof output)) abort();
+                fastp_go_batch(output, v.x, 2, 1, 0, arm);
+                if (memcmp(output, v.x, sizeof output)) abort();
+                fastp_go_batch(output, v.x, 3, 1, 0, arm);
+                if (memcmp(output, v.y, sizeof output)) abort();
+            }
+        }
+#endif
         if (count == 1 && !strcmp(mode,"one")) memcpy(start_value,v.x,sizeof v.x);
         if (count == 2 && !strcmp(mode,"p-minus-one")) memcpy(start_value,v.x,sizeof v.x);
 #ifdef OWN_ONLY
@@ -77,6 +107,12 @@ __attribute__((noinline)) static int64_t measure(inverse *fn, int chain, int str
         memcpy(pair[0], start_value, sizeof start_value);
         memcpy(pair[1], start_value, sizeof start_value);
         pmu_read(a);
+#ifdef WITH_FASTP_GO
+        if (go_entry(fn)) {
+            fastp_go_batch(chain ? pair[BATCH&1] : output, streaming ? stream[0] : start_value,
+                           BATCH, chain, streaming, fn == bench_fastp_go_arm64);
+        } else
+#endif
         if (chain) {
             for (int i = 0; i < BATCH; i++) fn(pair[(i+1)&1], pair[i&1]);
         } else if (streaming) {
@@ -109,6 +145,9 @@ int main(int argc, char **argv)
     if (samples < 3 || samples > 5001 || !(samples & 1) || warmup < 0) return 2;
 #ifdef WITH_GMP
     init_gmp();
+#endif
+#ifdef WITH_FASTP
+    init_fastp();
 #endif
     vectors(argv[1], mode);
     if (strcmp(mode,"check")) {

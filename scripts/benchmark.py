@@ -10,12 +10,12 @@ import tempfile
 import time
 from pathlib import Path
 
-from dependencies import BENCH, DEPS, RUSTC, competitors
+from dependencies import BENCH, DEPS, RUSTC, SOURCES, competitors, fastp_link, go_env
 from fields import BUILD, CACHE, CC, MAC, ROOT, assemble, gmp_flags, run, selected, sha
 
 MAIN = int("77665544332211000f1e2d3c4b5a6978fedcba98765432100123456789abcdef", 16)
 COLUMNS = ("cpu core field implementation workload profile layout round order warmup samples "
-           "batch p10 median p90 rejected vectors origin compiler gmp rust status").split()
+           "batch p10 median p90 rejected vectors origin compiler gmp rust go status").split()
 
 
 def cases(spec, path, quick, own=False):
@@ -58,10 +58,10 @@ def pin():
         os.sched_setaffinity(0, {int(os.environ.get("PIN") or max(os.sched_getaffinity(0)))})
 
 
-def version(cmd):
+def version(cmd, env=None):
     try:
-        s = subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL)
-        return re.search(r"\b\d+\.\d+(?:\.\d+)?\b", s)[0]
+        s = subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL, env=env)
+        return re.search(r"\b(?:go)?(\d+\.\d+(?:\.\d+)?)\b", s)[1]
     except (OSError, subprocess.SubprocessError, TypeError):
         return "unknown"
 
@@ -70,10 +70,14 @@ def link(spec, items, dest, n, batch, reverse, own):
     dest.parent.mkdir(parents=True, exist_ok=True)
     entries = "".join(f'ENTRY("{name}", {symbol})\n' for name, symbol, _ in items)
     (dest.parent / "entries.inc").write_text(entries)
-    objects = list(dict.fromkeys(o for _, _, objs in items for o in objs))
+    files = list(dict.fromkeys(o for _, _, objs in items for o in objs))
+    objects = [o for o in files if o.suffix != ".a"]
     libs = []
     if "mpn_sec_invert" in entries or "mpz_invert" in entries:
         libs = ["-DWITH_GMP", *gmp_flags()]
+    libs += fastp_link(spec, [name for name, _, _ in items])
+    # cgo's temporary archive must follow its C callers in both orders.
+    libs += [o for o in files if o.suffix == ".a"]
     common = [BENCH / "benchmark.c", BENCH / ("apple_pmu.c" if MAC else "linux_pmu.c"),
               BENCH / "empty.S"]
     run(*CC, "-O3", "-Wall", "-Wextra", "-I", dest.parent, "-DLIMBS="+str(spec["limbs"]),
@@ -109,7 +113,7 @@ def benchmark(args, report, spec, variants):
     meta = dict(cpu=args.cpu, field=field, profile="quick" if args.quick else "full",
                 warmup=warm, samples=samples, batch=batch, vectors=sha(data.read_bytes()),
                 layout="isolated" if args.isolated else "paired",
-                compiler=version([*CC, "--version"]), rust="-", gmp="-")
+                compiler=version([*CC, "--version"]), rust="-", gmp="-", go="-")
     origins = {}
     for v in variants:
         name = v["id"]
@@ -118,13 +122,14 @@ def benchmark(args, report, spec, variants):
         origins[name] = v["text_sha256"]
     if args.external:
         meta["rust"] = os.getenv("RUST_VERSION") or version([RUSTC, "--version"])
+        meta["go"] = os.getenv("GO_VERSION") or version(["go", "version"], go_env())
         meta["gmp"] = version(["pkg-config", "--modversion", "gmp"])
-        for name, symbol, objects in competitors(spec, args.cpu, obj):
+        for name, symbol, objects in competitors(spec, args.cpu, obj, args.work):
             if not symbol:
                 report.writerow(dict(meta, implementation=name, status="skip"))
                 continue
             items.append((name, symbol, objects))
-            origins[name] = DEPS[name]["revision"] if name in DEPS else meta["gmp"]
+            origins[name] = DEPS[SOURCES[name]]["revision"] if name in SOURCES else meta["gmp"]
     groups = [[i] for i in items] if args.isolated else [items]
     orders = ["forward"] if args.quick or args.isolated else ["forward", "reverse"]
     for group in groups:
@@ -174,7 +179,9 @@ def main():
     pin()
     BUILD.mkdir(exist_ok=True)
     dest = BUILD / "benchmark.csv"
-    with tempfile.TemporaryDirectory(dir=BUILD) as work:
+    CACHE.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=CACHE) as work:
+        args.work = Path(work)
         tmp = Path(work) / "benchmark.csv"
         with tmp.open("w", buffering=1) as f:
             report = csv.DictWriter(f, COLUMNS, lineterminator="\n")

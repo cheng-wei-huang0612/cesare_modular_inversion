@@ -97,16 +97,36 @@ No report selects a new default.
 
 ## External comparisons
 
-[The dependency manifest](../bench/dependencies.json) pins public source
-URLs, full revisions and SHA-256 digests of the inputs. A missing checkout
-triggers a depth-one fetch of the pinned commit into
-`bench-build/sources/<name>`. Only verified inputs are staged in
-`bench-build/cache/`. Object files and executables live in
-`bench-build/objects/` and `bench-build/binaries/`. Existing checkouts
-elsewhere are left alone. `OFFLINE=1` disables all fetching.
+[The dependency manifest](../bench/dependencies.json) pins each public
+repository, commit and input file by SHA-256. The runner requests only
+missing files from the raw HTTPS endpoint for that commit. It never
+falls back to a clone or a repository archive. Files are verified before
+they enter `bench-build/sources/<name>` and checked again on reuse.
+The verified build inputs live in `bench-build/cache/`. Objects, the Go
+build cache and executables use `bench-build/objects/` and
+`bench-build/binaries/`. FastP shares temporary build files across fields.
+Existing checkouts elsewhere are left alone. `OFFLINE=1` disables downloads.
 A digest or correctness mismatch stops the comparison. Missing optional
 tools, fetch failures or unavailable optional builds produce a skip and
 an incomplete report. No command installs system packages.
+
+At these revisions the complete comparison needs 37 source files
+(6,935,250 bytes uncompressed). FastP accounts for 14 of them
+(5,989,068 bytes), all under `notes/000002-fast-p521-p384/`.
+Both halves of the upstream AArch64 assembly are included. The two
+source directories together use about 13.3 MiB before compilation.
+Transfer sizes depend on HTTP compression. A cold test transferred
+1.12 MiB of gzip response bodies across all projects. Compiler caches
+and linked binaries consume additional disk space.
+
+To seed missing FastP inputs from a local checkout, set `FASTP_SRC` to
+the root of `crypto-notes`. The same manifest checks apply. Other inputs
+must already be cached for a complete offline run.
+
+```sh
+make bench-all QUICK=1 FIELD=p384 FASTP_SRC=/path/to/crypto-notes OFFLINE=1
+make bench-all QUICK=1 FIELD=p521 OFFLINE=1
+```
 
 | Entry | Fields | Timed operation |
 | --- | --- | --- |
@@ -116,17 +136,44 @@ an incomplete report. No command installs system packages.
 | libsodium | p25519 | Internal ref10 safegcd implementation with the 64-bit backend |
 | crrl | p25519 | Rust w64 backend, field conversion, division and encoding |
 | wolfssl | p25519 | ARMv8 `fe_invert` and canonical `fe_tobytes` |
+| fastp_neon | p384, p521 | C and Rust shared AArch64 NEON program, period-three |
+| fastp_go_arm64 | p384, p521 | Go arm64 `inverseByUnits` with `divideNEON`, half-delta |
+| fastp_c | p384, p521 | Portable C `fastp_inverse`, half-delta |
+| fastp_rust | p384, p521 | Portable Rust `modulus::inverse`, half-delta |
+| fastp_go | p384, p521 | Portable Go `inverseGeneric`, half-delta |
 | mpn_sec_invert | All | Mutable copy, fixed work budget of twice the storage width, and output copy |
 | mpz_invert | All | Variable-time GMP import, inversion and export, excluded from constant-time comparisons |
 
-Compile C adapters with `-O3 -DNDEBUG -mcpu=<cpu>` and the Rust object
+Compile C adapters with `-O3 -DNDEBUG -mcpu=<cpu>` and the Rust objects
 with `-Copt-level=3 -Ctarget-cpu=<cpu>` using an installed Rust compiler.
-The Rust adapter builds from a checked source subset without Cargo.
-A trusted matching `CRRL_OBJECT` and numeric `RUST_VERSION` may be
-supplied for a target without Rust. The default path builds locally.
+The Rust adapters build from checked source subsets without Cargo.
+Go needs a native arm64 toolchain supporting Go 1.22 or later and cgo.
+The build disables module downloads and automatic toolchain selection.
+Its temporary cgo archive is removed after use. The default build runs
+locally. A trusted matching build can supply `CRRL_OBJECT`,
+`FASTP_RUST_OBJECT` and `RUST_VERSION` for a target without Rust, or
+`FASTP_GO_ARCHIVE` and `GO_VERSION` for a target without Go.
 GMP is system-provided through `pkg-config` or the compiler's normal
 search paths and `-lgmp`. The optional adapters do not change the
 production objects or require a network connection to use them.
+
+### FastP measurement boundaries
+
+The five entries per field use scale one and disable public-input
+early exits. They prepare the modulus before timing. For NEON the C
+bridge runs one `INVERT` followed by `END` with no protocol-level wipe
+through the original `fastp_run_neon384` or `fastp_run_neon521` entry.
+It keeps upstream instruction dispatch, CPU mode selection and prefetches.
+The C and Rust implementations use nine-word slots, with zero extension
+on p384. The Rust build uses the portable helpers in `other.rs`.
+
+Both Go entries execute the batch loop in Go. Each timed batch includes
+one cgo transition and the per-input copies. The stream advances one
+field element per call and the chain feeds the previous output into the
+next inversion. The runner tests those paths against known answers in
+addition to checking each scalar result. The empty baseline remains the
+same C loop for every entry. The measurements include adapter costs and
+do not estimate the cost of a full elliptic-curve operation.
 
 ## Results and publication
 
