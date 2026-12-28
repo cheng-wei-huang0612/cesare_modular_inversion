@@ -10,7 +10,7 @@ and link the object directly. The assembly has no runtime dependencies.
 | [p384](fields/p384.json) | 2³⁸⁴ − 2¹²⁸ − 2⁹⁶ + 2³² − 1 | 6 × 64 bits | `invert_p384` | 1 |
 | [p521](fields/p521.json) | 2⁵²¹ − 1 | 9 × 64 bits | `invert_p521` | 1 |
 
-## Measurements on 2026-12-27
+## Measurements on 2026-12-28
 
 Net PMU cycles per inversion using one fixed, nonzero input. Each number
 is the median of six paired run medians. Lower is better. The Cortex-A72
@@ -18,18 +18,20 @@ board is a Raspberry Pi 400. The Cortex-A76 board is a Raspberry Pi 5.
 
 | Field | Local implementation | Pi 400 | Pi 5 | M4 P | M4 E |
 | --- | --- | ---: | ---: | ---: | ---: |
-| p25519 | default_alt `65a210bb6a4c` | 4,546.51 | 3,584.23 | 3,414.60 | 3,626.42 |
-| p25519 | x24_ff `043d7a693cb3` | 3,998.03 | 3,272.69 | 2,729.90 | 3,055.49 |
-| p25519 | x24_a72 `f8a6dea8cb0e` | 3,917.55 | 3,307.67 | 2,712.55 | 3,033.97 |
-| p25519 | turn_fold `d3cf4f1d5bee` | 4,267.62 | 2,671.62 | 2,358.37 | 2,613.56 |
-| p25519 | fvgs_innerloop `176fb6f46201` | **3,358.26** | **2,532.35** | **2,058.12** | **2,479.21** |
-| p384 | x30 `b540194bbd52` | **5,213.78** | **3,810.73** | **3,134.56** | **3,744.88** |
-| p521 | x30 `1676c08cbb0a` | **8,050.18** | **5,141.36** | **4,264.78** | **5,043.82** |
+| p25519 | default_alt `65a210bb6a4c` | 4,546.49 | 3,584.80 | 3,414.71 | 3,626.32 |
+| p25519 | x24_ff `043d7a693cb3` | 3,997.98 | 3,272.80 | 2,730.10 | 3,058.25 |
+| p25519 | x24_a72 `f8a6dea8cb0e` | 3,917.51 | 3,308.12 | 2,712.93 | 3,035.02 |
+| p25519 | turn_fold `d3cf4f1d5bee` | 4,267.41 | 2,671.48 | 2,358.46 | 2,614.26 |
+| p25519 | fvgs_innerloop `176fb6f46201` | **3,358.30** | **2,532.39** | **2,058.19** | **2,479.17** |
+| p384 | x30 `b540194bbd52` | **5,214.80** | **3,805.48** | **3,135.65** | **3,742.21** |
+| p521 | x30 `1676c08cbb0a` | **8,051.13** | **5,141.39** | **4,265.90** | **5,058.40** |
 
-The [comparison tables](results/2026-12-27/README.md) include the
-external entries, stream and dependent workloads, and controls. See
-[the measurement notes](results/README.md) for the assembly-only
-cross-check, variability and validation status.
+The [comparison tables](results/2026-12-28/README.md) cover all 31 entries,
+including five FastP implementations for each of p384 and p521.
+FastP NEON was the fastest external entry on both boards for those fields,
+and FastP Go ARM64 was fastest on both M4 core types, excluding variable-time
+GMP. The [measurement notes](results/README.md) cover variation by link
+order and earlier comparisons.
 
 ## Use one implementation
 
@@ -89,8 +91,10 @@ for the ABI, names and process for adding an implementation.
 
 All public targets run on the current device. `make bench` measures
 fixed-input throughput, a stream of distinct inputs and dependent
-inversions. `make bench-all` adds pinned external comparisons, fetching
-missing sources into the ignored `bench-build/` directory. Use
+inversions. `make bench-all` adds pinned external comparisons, including
+five FastP entries each for p384 and p521. It fetches only the listed
+files from each project into the ignored `bench-build/` directory.
+FastP uses 14 files from note 000002, shared by both fields. Use
 `OFFLINE=1` to forbid downloads. Skipped comparisons are identified in
 the report. No target installs a compiler, GMP or other system tools.
 

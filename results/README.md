@@ -1,5 +1,65 @@
 # Hardware measurements
 
+## 2026-12-28 (UTC+8)
+
+The [full comparison](2026-12-28/README.md) covers 13 entries for p25519
+and nine each for p384 and p521. The two larger fields each gained five
+[FastP entries](../docs/benchmarking.md#fastp-measurement-boundaries).
+All entries passed the reference vectors in both link orders on all
+three devices. The complete four-target check verified 2,480
+[per-run summaries](2026-12-28/runs.csv) with no skips.
+
+Across fixed, stream and chain, the lowest local median used fewer cycles
+than the lowest external median on every field and target, excluding
+variable-time `mpz_invert`. The fastest external p25519 entry was s2n.
+For the other fields the leading external implementation depended on
+the processor. The table gives fixed-input savings as
+`100 × (1 − local x30 / fastest external)`.
+
+| Target | Fastest external for both fields | p384 savings | p521 savings |
+| --- | --- | ---: | ---: |
+| Raspberry Pi 400 | FastP C/Rust NEON | 39.92% | 38.36% |
+| Raspberry Pi 5 | FastP C/Rust NEON | 23.38% | 32.73% |
+| M4 P | FastP Go ARM64 | 25.83% | 22.81% |
+| M4 E | FastP Go ARM64 | 31.32% | 27.88% |
+
+### Link order on M4
+
+The p521 NEON results fall into two groups. The ranges below cover
+the three fixed-input run medians per link order in cycles per inversion.
+The [pooled medians](2026-12-28/summary.csv) sit between those groups.
+
+| Core | Forward | Reverse |
+| --- | ---: | ---: |
+| M4 P | 23,304–23,965 | 31,622–32,233 |
+| M4 E | 22,920–23,803 | 30,433–31,816 |
+
+All published runs use the upstream NEON instructions, including the
+prefetches for later field operations. A separate diagnostic with those
+prefetches replaced by no-ops reduced the cycle count substantially.
+That experiment is excluded from the comparison. The other four FastP
+entries had at most 1.38% relative spread across the six run medians
+for any primary workload on M4.
+
+### Collection
+
+| Target | OS | Compiler | Rust | Go | PMU |
+| --- | --- | --- | --- | --- | --- |
+| Raspberry Pi 400, Cortex-A72 | Linux 6.18.34+rpt-rpi-v8 | GCC 14.2.0 | 1.98.1 | 1.24.4 | CPU 3, user cycles |
+| Raspberry Pi 5, Cortex-A76 | Linux 6.18.39+rpt-rpi-2712 | GCC 14.2.0 | 1.98.1 | 1.24.4 | CPU 3, user cycles |
+| Apple M4 P and E | macOS 27.0.1 | Apple Clang 21.0.0 | 1.99.1 | 1.24.2 | Per-thread cycles by performance level |
+
+All devices used GMP 6.3.0. The Pi 400 used a temporary GMP header after
+the two Linux runtime libraries were checked for byte equality. Its Rust
+objects and Go bridge were built on the Pi 5 for Cortex-A72 and ARMv8.0
+respectively. Every measurement ran on the indicated target. Both boards
+reported zero throttling flags before, during and after the run.
+
+Each core type supplied 354,280 accepted batches including warmups and
+the empty baseline. macOS placement checks discarded and repeated 22,051
+P-core and 893 E-core batch attempts. These counts are per executable
+and repetition, shared across the rows for its implementations.
+
 ## 2026-12-27 (UTC+8)
 
 - [Full comparison](2026-12-27/README.md) with all adapters and 1,680 per-run summaries
